@@ -3,8 +3,10 @@
 Viewer for laptop schematics, datasheets and boardview files. Click a part or a net in the schematic and the app shows it on the board – and the other way round.
 
 - **Schematics and datasheets:** PDF (searchable, clickable text), PNG, JPG, WebP, GIF, BMP.
-- **Boards:** BRD (plain and encoded, Lenovo variant, BRD2), BDV, BVR 1 and 3, CAD (GenCAD, FABmaster), ASC set, CST, FZ (encrypted files need your own key).
-- **Not supported yet:** TVW, XZZ PCB, Allegro BRD, Altium. The app recognises them and says so.
+- **Boards:** BRD (plain and encoded, Lenovo variant, BRD2), BDV, BVR 1 and 3, CAD (GenCAD, FABmaster), ASC set, CST, TVW, FZ and XZZ (encrypted files need your own key). ZIP archives open directly.
+- **Not supported yet:** Allegro BRD, Altium. The app recognises them and says so.
+
+- **Bench tools:** diode, voltage and resistance readings per net next to good-board values, folder library with automatic schematic and board pairing, both sides at once, net overview.
 
 Files are read locally and never uploaded. See PRIVACY.md.
 

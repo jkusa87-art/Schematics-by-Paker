@@ -1,4 +1,9 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('paker', {
   onFiles: (cb) => { ipcRenderer.on('files', (e, list) => cb(list)); ipcRenderer.send('ready'); },
+  read: (id) => ipcRenderer.invoke('read', id),
+  recent: () => ipcRenderer.invoke('recent'),
+  library: (pick) => ipcRenderer.invoke('library', !!pick),
+  /* ścieżki plików wybranych przez użytkownika: do „ostatnio otwieranych” i znalezienia drugiego pliku z pary */
+  opened: (list) => ipcRenderer.invoke('opened', Array.from(list, (f) => webUtils.getPathForFile(f))),
 });

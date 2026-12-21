@@ -14,7 +14,7 @@
   document.documentElement.lang = LANG; document.title = NAME;
   if (android && window.PakerAndroid.setLang) window.PakerAndroid.setLang(LANG);
   const MAX_FILE = 300 * 1048576;
-  const prefs = Object.assign({ link: true, invert: false, wheel: 'auto' }, store.get('prefs', {}));
+  const prefs = Object.assign({ link: true, invert: false, meas: true }, store.get('prefs', {}));
   const savePrefs = () => store.set('prefs', prefs);
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -30,12 +30,14 @@
   </header>
   <div class="tools">
     <button class="btn pri sm" id="bOpen">${T('Otwórz…')}</button>
+    <button class="btn sm" id="bLib">${T('Biblioteka')}</button>
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="seg" id="lay" hidden>
       <button data-l="doc">${T('Schemat')}</button><button data-l="split">${T('Obok siebie')}</button><button data-l="board">${T('Płyta')}</button>
     </div>
     <button class="btn sm" id="bSide">${T('Szukaj')}</button>
-    <input type="file" id="fIn" multiple hidden${android ? '' : ' accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.brd,.brd2,.bdv,.bvr,.bv,.asc,.cad,.gcd,.cst,.fz"'}>
+    <input type="file" id="mIn" hidden accept=".csv,.txt"><input type="file" id="dIn" hidden webkitdirectory>
+    <input type="file" id="fIn" multiple hidden${android ? '' : ' accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.brd,.brd2,.bdv,.bvr,.bv,.asc,.cad,.gcd,.cst,.fz,.cae,.tvw,.pcb,.zip"'}>
   </div>
   <div id="err" class="err" role="alert" hidden></div>
   <div class="work" id="work">
@@ -51,17 +53,22 @@
       <div class="split" id="split" role="separator" aria-orientation="vertical"></div>
       <section class="pane" id="pBoard" aria-label="${T('Płyta')}">
         <div class="pbar">
-          <div class="seg" id="bSd"><button data-s="1">${T('Góra')}</button><button data-s="2">${T('Dół')}</button></div>
+          <div class="seg" id="bSd"><button data-s="1">${T('Góra')}</button><button data-s="2">${T('Dół')}</button><button data-s="0">${T('Obie')}</button></div>
           <span class="sp"></span>
-          ${btn('bFit', T('Dopasuj'), T('Dopasuj'))}${btn('bRot', T('Obróć'), IC.rot)}
+          ${btn('bMeas', T('Pokaż pomiary na płycie'), T('Pomiary'), ' aria-pressed="true"')}${btn('bFit', T('Dopasuj'), T('Dopasuj'))}${btn('bRot', T('Obróć'), IC.rot)}
         </div>
         <div class="stage"><canvas tabindex="0" role="img" aria-label="${T('Płyta')}"></canvas><div class="hud"></div></div>
+      </section>
+      <section class="lib" id="lib" hidden aria-label="${T('Biblioteka')}">
+        <div class="lh"><input type="search" id="lq" placeholder="${T('Model, numer płyty lub nazwa pliku')}" aria-label="${T('Szukaj w bibliotece')}" autocomplete="off" spellcheck="false"><button class="btn sm" id="lPick">${T('Wybierz folder')}</button><button class="btn sm" id="lX">${T('Zamknij')}</button></div>
+        <div id="lr" class="lr"></div>
       </section>
       <div class="start" id="start">
         <h2>${T('Otwórz schemat i płytę')}</h2>
         <p>${T('Przeciągnij pliki tutaj albo wybierz je przyciskiem. Schemat i płyta otwarte razem są ze sobą połączone: kliknij element na jednym, a program pokaże go na drugim.')}</p>
         <div class="row"><button class="btn pri" id="sOpen">${T('Wybierz pliki')}</button><button class="btn" id="sDemo">${T('Zobacz przykład')}</button></div>
-        <dl><dt>${T('Schematy i datasheety')}</dt><dd>PDF, PNG, JPG, WebP</dd><dt>${T('Płyty (boardview)')}</dt><dd>BRD, BDV, BVR, CAD, ASC, CST, FZ</dd></dl>
+        <dl><dt>${T('Schematy i datasheety')}</dt><dd>PDF, PNG, JPG, WebP</dd><dt>${T('Płyty (boardview)')}</dt><dd>BRD, BDV, BVR, CAD, ASC, CST, FZ, TVW, XZZ</dd><dt>${T('Archiwa')}</dt><dd>ZIP</dd></dl>
+        <div id="recent"></div>
       </div>
     </div>
     <aside class="side" id="side">
@@ -280,21 +287,38 @@
 
   /* ====================== płyta ====================== */
   const PAL = () => (light() ? { bg: '#e9edf4', fill: '#fbfcfe', edge: '#5b6b86', part: '#8a99b3', pin: '#b98a2c', gnd: '#aeb8c9', nc: '#d5dbe6', nail: '#7f9b88', txt: '#26324a', sel: '#1556a5', net: '#e0620a', on: '#fff' } : { bg: '#0b0f18', fill: '#121a29', edge: '#7f8fb0', part: '#4a5a7c', pin: '#c79a45', gnd: '#46536e', nc: '#28324a', nail: '#4d7a62', txt: '#d5deef', sel: '#3b9eff', net: '#ff9f1a', on: '#0b0f18' });
+  /* ---------- pomiary: dioda, napięcie, rezystancja + wzorzec z dobrej płyty; zapis przy nazwie pliku płyty ---------- */
+  const MK = ['d', 'v', 'r'], MC = { ok: () => (light() ? '#0c7a4d' : '#34c98b'), bad: () => (light() ? '#c2273f' : '#ff5f73'), set: (C) => C.sel };
+  function rec(d) { if (!d) return {}; if (!d.rec) { d.rec = store.get('rec:' + d.name, null); if (!d.rec) { d.rec = {}; const old = store.get('notes:' + d.name, {}); for (const k in old) d.rec[k] = { n: old[k] }; } } return d.rec; }
+  function saveRec(d) { d.mo = null; if (!store.set('rec:' + d.name, d.rec)) toast(T('Nie udało się zapisać pliku')); brd.redraw(); }
+  const measured = (m) => MK.some((k) => m[k]), measOf = (d) => { if (!d.mo) d.mo = Object.entries(rec(d)).filter(([, m]) => measured(m)).map(([k, m]) => [k.toUpperCase(), m]); return d.mo; };
+  /* „0,452”, „452 mV”, „4.7k”, „OL” -> liczba; dioda zawsze w mV */
+  function val(x, k) { const t = String(x || '').trim().replace(',', '.'); if (/^o\.?l\.?$|^∞$/i.test(t)) return Infinity; const m = /^(-?\d*\.?\d+)\s*(m|k|M)?/.exec(t); if (!m) return null; let n = parseFloat(m[1]); if (k === 'd') return m[2] === 'm' || Math.abs(n) > 5 ? n : n * 1000; if (m[2] === 'm') n /= k === 'r' && /^M/.test(m[2]) ? 1 : 1000; if (m[2] === 'k') n *= 1e3; if (m[2] === 'M') n *= 1e6; return n; }
+  function cmp(a, b, k) { const x = val(a, k), y = val(b, k); if (x == null || y == null) return ''; if (x === y) return 'ok'; if (!isFinite(x) || !isFinite(y)) return 'bad'; return Math.abs(x - y) <= Math.max({ d: 30, v: 0.05, r: 1 }[k], Math.abs(y) * (k === 'v' ? 0.05 : 0.1)) ? 'ok' : 'bad'; }
+  function judge(m) { const r = MK.map((k) => cmp(m[k], m['w' + k], k)); return r.includes('bad') ? 'bad' : r.includes('ok') ? 'ok' : 'set'; }
+  const pretty = (m, k) => { const n = val(m[k], k); return n === Infinity ? 'OL' : k === 'd' && n != null ? Math.round(n) + ' mV' : m[k] + (/^-?[\d.,]+$/.test(m[k]) ? { v: ' V', r: ' Ω' }[k] || '' : ''); };
+  const measShort = (d, net) => { const k = net.toUpperCase(), e = measOf(d).find((x) => x[0] === k); if (!e) return ''; const q = MK.find((c) => e[1][c]); return pretty(e[1], q); };
   class BoardPane extends Pane {
     limits() { return [this.base * 0.3, Math.max(this.base * 400, 6)]; }
-    get base() { return this.fitBox(this.turned(this.doc.b.bb), 16).s; }
+    get base() { return this.fitBox(this.whole(), 16).s; }
+    /* pokazywane strony: jedna albo obie obok siebie (dół w odbiciu, na prawo od góry) */
+    sides() { const d = this.doc; if (!d.dual) return [[d.side, 0]]; const w = this.with(B.TOP, 0, () => this.turned(d.b.bb)), v = this.with(B.BOTTOM, 0, () => this.turned(d.b.bb)); return [[B.TOP, 0], [B.BOTTOM, w.x1 - v.x0 + (w.x1 - w.x0) * 0.04]]; }
+    with(side, dx, fn) { const a = this.cs, b = this.dx; this.cs = side; this.dx = dx; try { return fn(); } finally { this.cs = a; this.dx = b; } }
+    whole() { const r = this.sides().map(([s, dx]) => this.with(s, dx, () => this.turned(this.doc.b.bb))); return { x0: Math.min(...r.map((q) => q.x0)), y0: Math.min(...r.map((q) => q.y0)), x1: Math.max(...r.map((q) => q.x1)), y1: Math.max(...r.map((q) => q.y1)) }; }
+    get side() { return this.cs || this.doc.side; }
     /* płyta -> układ widoku: odbicie dla dołu, potem obrót co 90° */
-    mat() { const d = this.doc, f = d.side === B.BOTTOM ? -1 : 1, q = d.rot; return q === 0 ? [f, 0, 0, -1] : q === 1 ? [0, f, 1, 0] : q === 2 ? [-f, 0, 0, 1] : [0, -f, -1, 0]; }
-    fwd(x, y) { const m = this.mat(); return [m[0] * x + m[2] * y, m[1] * x + m[3] * y]; }
-    inv(X, Y) { const m = this.mat(), k = m[0] * m[3] - m[1] * m[2]; return [(m[3] * X - m[2] * Y) / k, (-m[1] * X + m[0] * Y) / k]; }
+    mat() { const d = this.doc, f = this.side === B.BOTTOM ? -1 : 1, q = d.rot; return q === 0 ? [f, 0, 0, -1] : q === 1 ? [0, f, 1, 0] : q === 2 ? [-f, 0, 0, 1] : [0, -f, -1, 0]; }
+    fwd(x, y) { const m = this.mat(); return [m[0] * x + m[2] * y + (this.dx || 0), m[1] * x + m[3] * y]; }
+    inv(X, Y) { X -= this.dx || 0; const m = this.mat(), k = m[0] * m[3] - m[1] * m[2]; return [(m[3] * X - m[2] * Y) / k, (-m[1] * X + m[0] * Y) / k]; }
     turned(b) { const p = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].map((q) => this.fwd(q[0], q[1])), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; }
-    fit() { if (this.doc) { Object.assign(this.v, this.fitBox(this.turned(this.doc.b.bb), 16)); this.redraw(); } }
+    fit() { if (this.doc) { Object.assign(this.v, this.fitBox(this.whole(), 16)); this.redraw(); } }
     moved() {}
     turn(fn) { const c = this.toWorld(this.W / 2, this.H / 2), b = this.inv(c[0], c[1]); fn(); const f = this.fwd(b[0], b[1]); if (this.doc.fresh) this.fit(); else { this.v.ox = this.W / 2 - f[0] * this.v.s; this.v.oy = this.H / 2 - f[1] * this.v.s; } syncSide(); this.redraw(); }
-    setSide(s) { if (this.doc && this.doc.side !== s) this.turn(() => { this.doc.side = s; }); }
-    on(o) { return o.side === B.BOTH || o.side === this.doc.side; }
+    setSide(s) { if (this.doc && this.doc.dual) this.setDual(false); if (this.doc && this.doc.side !== s) this.turn(() => { this.doc.side = s; }); }
+    setDual(on) { const d = this.doc; if (!d || !!d.dual === on) return; d.dual = on; syncSide(); this.fit(); d.fresh = true; }
+    on(o) { return o.side === B.BOTH || o.side === this.side; }
     cache() {
-      const d = this.doc, key = 'c' + d.side; if (d[key]) return d[key]; const o = d[key] = { part: new Path2D(), pin: new Path2D(), gnd: new Path2D(), nc: new Path2D(), nail: new Path2D() };
+      const d = this.doc, key = 'c' + this.side; if (d[key]) return d[key]; const o = d[key] = { part: new Path2D(), pin: new Path2D(), gnd: new Path2D(), nc: new Path2D(), nail: new Path2D() };
       for (const p of d.b.parts) if (this.on(p) && p.poly) { p.poly.forEach((q, i) => o.part[i ? 'lineTo' : 'moveTo'](q[0], q[1])); o.part.closePath(); }
       for (const p of d.b.pins) if (this.on(p)) this.pinPath(p.nc ? o.nc : p.gnd ? o.gnd : o.pin, p, 0);
       for (const n of d.b.nails) if (this.on(n)) { const r = n.via ? 5 : 9; o.nail.moveTo(n.x + r, n.y); o.nail.arc(n.x, n.y, r, 0, 7); }
@@ -305,10 +329,10 @@
       const r = p.r + g, P = p.part;
       if (P && P.pins.length === 2) { const [a, b] = P.pins, L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L * r, uy = (b.y - a.y) / L * r; path.moveTo(p.x - ux + uy, p.y - uy - ux); path.lineTo(p.x + ux + uy, p.y + uy - ux); path.lineTo(p.x + ux - uy, p.y + uy + ux); path.lineTo(p.x - ux - uy, p.y - uy + ux); path.closePath(); } else { path.moveTo(p.x + r, p.y); path.arc(p.x, p.y, r, 0, 7); }
     }
-    paint(c) {
+    paint(c) { c.fillStyle = PAL().bg; c.fillRect(0, 0, this.cv.width, this.cv.height); for (const [side, dx] of this.sides()) this.with(side, dx, () => this.half(c)); }
+    half(c) {
       const d = this.doc, b = d.b, v = this.v, k = this.dpr, C = PAL(), m = this.mat(), o = this.cache(), S = sel && sel.board === d ? sel : null, px = 1 / v.s;
-      c.fillStyle = C.bg; c.fillRect(0, 0, this.cv.width, this.cv.height);
-      c.setTransform(m[0] * v.s * k, m[1] * v.s * k, m[2] * v.s * k, m[3] * v.s * k, v.ox * k, v.oy * k); c.lineJoin = 'round';
+      c.setTransform(m[0] * v.s * k, m[1] * v.s * k, m[2] * v.s * k, m[3] * v.s * k, (v.ox + (this.dx || 0) * v.s) * k, v.oy * k); c.lineJoin = 'round';
       if (!b.notes.includes('outline')) { c.fillStyle = C.fill; c.fill(d.edge, 'evenodd'); }
       c.strokeStyle = C.edge; c.lineWidth = 1.6 * px; c.stroke(d.edge);
       if (S && (S.part || S.net)) c.globalAlpha = 0.5;
@@ -322,6 +346,8 @@
         }
         if (S.pin && this.on(S.pin)) { c.strokeStyle = C.sel; c.lineWidth = 2.4 * px; c.beginPath(); c.arc(S.pin.x, S.pin.y, S.pin.r + 5 * px, 0, 7); c.stroke(); }
       }
+      /* sieci z pomiarem: obwódka zielona (zgodne ze wzorcem), czerwona (odbiega) albo niebieska (sam pomiar) */
+      if (prefs.meas) { const by = { ok: new Path2D(), bad: new Path2D(), set: new Path2D() }, any = {}; for (const [k, m] of measOf(d)) { const n = b.nets.get(k); if (!n) continue; const st = judge(m); any[st] = 1; for (const p of n.pins) if (this.on(p)) { const r = p.r + 1.6 * px; by[st].moveTo(p.x + r, p.y); by[st].arc(p.x, p.y, r, 0, 7); } } c.lineWidth = 2.2 * px; for (const st of ['set', 'ok', 'bad']) if (any[st]) { c.strokeStyle = MC[st](C); c.stroke(by[st]); } }
       this.labels(c, C, S);
     }
     labels(c, C, S) {
@@ -333,16 +359,17 @@
         if (big && v.s * p.pins[0].r > 5) {
           for (const n of p.pins) {
             if (!this.on(n) || left <= 0) continue; const q = this.fwd(n.x, n.y), X = q[0] * v.s + v.ox, Y = q[1] * v.s + v.oy; if (X < -20 || Y < -20 || X > this.W + 20 || Y > this.H + 20) continue; left--;
-            const r = n.r * v.s, hot = S && (S.net && n.net.toUpperCase() === S.net.name.toUpperCase() || me); c.fillStyle = hot ? C.on : n.nc || n.gnd ? C.txt : C.on; const two = r > 15 && !n.nc;
+            const r = n.r * v.s, hot = S && (S.net && n.net.toUpperCase() === S.net.name.toUpperCase() || me); c.fillStyle = hot ? C.on : n.nc || n.gnd ? C.txt : C.on; const two = r > 15 && !n.nc, mv = prefs.meas && !n.nc ? measShort(d, n.net) : '';
             let f = Math.min(r * (two ? 0.62 : 0.95), 2 * r / Math.max(1, n.num.length) * 1.35, 20); if (f >= 6) { c.font = F(f); c.fillText(n.num, X, Y - (two ? r * 0.3 : 0)); }
-            if (two) { f = Math.min(r * 0.5, 2 * r / n.net.length * 1.45, 15); if (f >= 5) { c.font = F(f); c.fillText(n.net, X, Y + r * 0.32); } }
+            if (two) { const lab = mv || n.net; f = Math.min(r * 0.5, 2 * r / lab.length * 1.45, 15); if (f >= 5) { c.font = F(f); c.fillText(lab, X, Y + r * 0.32); } }
           }
         }
         let f = Math.min(L / p.name.length * 1.35, D * 0.62, big ? 26 : 14); if (me) f = Math.max(f, 13); if (f < 6.5) continue;
         c.save(); c.translate((x0 + x1) / 2, (y0 + y1) / 2); if (up) c.rotate(-Math.PI / 2); c.font = F(f); c.lineWidth = 3.5; c.strokeStyle = C.bg; c.globalAlpha = 0.85; c.strokeText(p.name, 0, 0); c.globalAlpha = 1; c.fillStyle = me ? C.sel : C.txt; c.fillText(p.name, 0, 0); c.restore();
       }
     }
-    at(x, y, touch) {
+    at(x, y, touch) { let r = null; for (const [side, dx] of this.sides()) { r = this.with(side, dx, () => this.pick(x, y, touch)); if (r.pin || r.part || r.nail) break; } return r; }
+    pick(x, y, touch) {
       const w = this.toWorld(x, y), [bx, by] = this.inv(w[0], w[1]), tol = (touch ? 12 : 4) / this.v.s; let pin = null, pd = Infinity, part = null, pa = Infinity;
       for (const p of this.doc.b.pins) { if (!this.on(p)) continue; const e = Math.hypot(p.x - bx, p.y - by); if (e < p.r + tol && e < pd) { pd = e; pin = p; } }
       for (const p of this.doc.b.parts) { if (!p.poly || !this.on(p)) continue; const g = p.bb; if (bx < g.x0 - tol || bx > g.x1 + tol || by < g.y0 - tol || by > g.y1 + tol || !inside(p.poly, bx, by)) continue; const a = (g.x1 - g.x0) * (g.y1 - g.y0); if (a < pa) { pa = a; part = p; } }
@@ -356,16 +383,19 @@
       if (h.pin && !h.pin.nc && !far) select(h.pin.net, { from: 'board', pin: h.pin, as: 'net' }); else if (h.part) select(h.part.name, { from: 'board', part: h.part, pin: h.pin && !far ? h.pin : null, as: 'part' }); else if (h.nail) select(h.nail.net, { from: 'board', as: 'net' }); else if (sel) select(null);
     }
     show(o) {
+      if (this.doc.dual) { const list = this.sides(), hit = list.find(([s, dx]) => this.with(s, dx, () => (o.part ? this.on(o.part) : o.net && o.net.pins.some((p) => this.on(p))))) || list[0]; if (o.net && !o.part) { this.go(this.fitBox(this.whole(), 16)); return; } this.with(hit[0], hit[1], () => this.reveal(o)); } else this.reveal(o);
+    }
+    reveal(o) {
       const d = this.doc; let box = null;
-      if (o.part && o.part.bb) { if (!this.on(o.part)) this.setSide(o.part.side); box = o.part.bb; } else if (o.net) {
-        if (!o.net.pins.some((p) => this.on(p)) && o.net.pins.length) this.setSide(d.side === B.TOP ? B.BOTTOM : B.TOP); const P = o.net.pins.concat(o.net.nails).filter((p) => this.on(p)); if (!P.length) return; box = { x0: Math.min(...P.map((p) => p.x)), x1: Math.max(...P.map((p) => p.x)), y0: Math.min(...P.map((p) => p.y)), y1: Math.max(...P.map((p) => p.y)) };
+      if (o.part && o.part.bb) { if (!d.dual && !this.on(o.part)) this.setSide(o.part.side); box = o.part.bb; } else if (o.net) {
+        if (!d.dual && !o.net.pins.some((p) => this.on(p)) && o.net.pins.length) this.setSide(d.side === B.TOP ? B.BOTTOM : B.TOP); const P = o.net.pins.concat(o.net.nails).filter((p) => this.on(p)); if (!P.length) return; box = { x0: Math.min(...P.map((p) => p.x)), x1: Math.max(...P.map((p) => p.x)), y0: Math.min(...P.map((p) => p.y)), y1: Math.max(...P.map((p) => p.y)) };
       }
       if (!box) return; const t = this.turned(box), w = t.x1 - t.x0, h = t.y1 - t.y0, room = Math.max(o.part ? Math.max(w, h) * 2.2 : 120, 700), cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, need = this.fitBox({ x0: cx - Math.max(w * 0.6, room / 2), x1: cx + Math.max(w * 0.6, room / 2), y0: cy - Math.max(h * 0.6, room / 2), y1: cy + Math.max(h * 0.6, room / 2) }, 20), v = this.v;
       const s = o.net ? Math.min(need.s, Math.max(v.s, this.base)) : Math.max(v.s, need.s) > need.s * 4 ? need.s : Math.max(v.s, need.s); this.go({ s, ox: this.W / 2 - cx * s, oy: this.H / 2 - cy * s });
     }
   }
   const doc = new DocPane($('#pDoc')), brd = new BoardPane($('#pBoard'));
-  const syncSide = () => { for (const b of $('#bSd').children) { const on = brd.doc && +b.dataset.s === brd.doc.side; b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', !!on); } };
+  const syncSide = () => { for (const b of $('#bSd').children) { const on = brd.doc && (brd.doc.dual ? b.dataset.s === '0' : +b.dataset.s === brd.doc.side); b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', !!on); } };
 
   /* ====================== zaznaczenie łączące oba panele ====================== */
   function findExact(name) { hits = []; const d = doc.doc, k = (name || '').toUpperCase(); if (!d || !k || d.kind !== 'pdf') return; d.pages.forEach((p, i) => { for (const l of p.lines || []) { if (!l.up) l.up = l.s.toUpperCase(); if (!l.up.includes(k)) continue; for (const t of tokens(l)) if (t.k === k) { if (!t.q) t.q = quad(l, t.i, t.j); if (t.q) hits.push({ doc: d, p: i, q: t.q, l }); } } }); }
@@ -411,24 +441,39 @@
   $('#q').onfocus = () => { if ($('#q').value.trim()) showSearch(true); };
   $('#q').onkeydown = (e) => { if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); clearTimeout(sT); if (!found.length) search(); if (!found.length) return; const n = (cursor + (e.key === 'ArrowUp' || e.shiftKey ? -1 : 1) + found.length) % found.length; mark(n); if (e.key === 'Enter') { found[n].go(); showSearch(true); } } else if (e.key === 'Escape') { e.target.value = ''; showSearch(false); e.target.blur(); } };
 
-  const noteKey = () => { const d = brd.doc || doc.doc; return d ? 'notes:' + d.name : ''; };
+  /* co wisi na sieci: kondensatory do masy, układy i elementy szeregowe prowadzące dalej */
+  function around(net) {
+    const ics = new Set(), next = [], seen = new Set(); let caps = 0;
+    for (const p of net.pins) { const P = p.part; if (!P || seen.has(P)) continue; seen.add(P); if (P.pins.length > 4 && !/^P?(J|CN|TP|CON)/i.test(P.name)) { ics.add(P); continue; } if (P.pins.length !== 2) continue; const o = P.pins[0] === p ? P.pins[1] : P.pins[0]; if (o.gnd) { if (/^P?E?C\d/i.test(P.name)) caps++; } else if (!o.nc && o.net !== p.net && /^P?(R|L|F|FB|B|D|JP|PJP|RS|RP|XW|W|PL)\w*\d/i.test(P.name)) next.push({ p: P, net: o.net }); }
+    return { ics: [...ics].sort((a, b) => b.pins.length - a.pins.length), next, caps };
+  }
   function renderInfo() {
     const h = $('#info'); $('#toc').hidden = !!sel; if (!sel) {
-      const all = noteKey() ? store.get(noteKey(), {}) : {}, ks = Object.keys(all); h.innerHTML = docs.length ? `<p class="note">${T('Kliknij element, nóżkę albo nazwę sieci, żeby zobaczyć szczegóły.')}</p>` + (ks.length ? `<h3>${T('Notatki')}</h3>` : '') : '';
-      for (const k of ks) { const e = document.createElement('button'); e.className = 'it'; e.innerHTML = `<b>${esc(k)}</b><small>${esc(all[k])}</small>`; e.onclick = () => select(k, { from: 'list' }); h.appendChild(e); } renderToc(); return;
+      const rd = brd.doc || doc.doc, all = rec(rd), ks = Object.keys(all), b = brd.doc && brd.doc.b; h.innerHTML = docs.length ? `<p class="note">${T('Kliknij element, nóżkę albo nazwę sieci, żeby zobaczyć szczegóły.')}</p>` : '';
+      const list = (title, items) => { if (!items.length) return; const t = document.createElement('h3'); t.textContent = title; h.appendChild(t); for (const [k, txt, cl] of items) { const e = document.createElement('button'); e.className = 'it'; e.innerHTML = `<b>${esc(k)}</b><small class="${cl || ''}">${esc(txt)}</small>`; e.onclick = () => select(k, { from: 'list' }); h.appendChild(e); } };
+      list(T('Pomiary i notatki'), ks.map((k) => { const m = all[k]; return [k, MK.filter((q) => m[q]).map((q) => pretty(m, q)).concat(m.n || []).join(' · ') || T('Dobra płyta'), measured(m) ? judge(m) : '']; }));
+      if (rd) { const w = document.createElement('div'); w.className = 'row mt'; const mk = (t, fn, off) => { const e = document.createElement('button'); e.className = 'btn sm'; e.textContent = t; e.disabled = !!off; e.onclick = fn; w.appendChild(e); }; mk(T('Zapisz do pliku'), () => exportRec(rd), !ks.length); mk(T('Wczytaj z pliku'), () => { $('#mIn').value = ''; $('#mIn').click(); }); if (ks.some((k) => measured(all[k]))) mk(T('Ustaw jako wzorzec'), () => { for (const k in all) for (const q of MK) if (all[k][q]) { all[k]['w' + q] = all[k][q]; delete all[k][q]; } saveRec(rd); renderInfo(); toast(T('Pomiary są teraz wzorcem dobrej płyty.')); }); h.appendChild(w); }
+      if (b) list(T('Zasilania'), [...b.nets.values()].filter((n) => !n.gnd && n.pins.length > 1 && /^(\+|PP|VCC|VDD|VBAT|VIN|VCORE|B\+|AC_?IN|DC_?IN|\d+V)/i.test(n.name) && !/[_.-]?(FB|EN|PG|PGOOD|PWROK|ON|OFF|SENSE|SNS)\d*#?$/i.test(n.name)).sort((x, y) => y.pins.length - x.pins.length).slice(0, 24).map((n) => [n.name, T('Nóżki: {n}', { n: n.pins.length })]));
+      renderToc(); return;
     }
     const { part, net, pin } = sel, d = doc.doc, side = (s) => (s === B.TOP ? T('Góra') : s === B.BOTTOM ? T('Dół') : T('Obie strony')); let x = `<div class="sh"><b>${esc(sel.name)}</b>${btn('iCopy', T('Kopiuj'), IC.copy)}</div>`;
     if (part) x += `<p class="meta">${T('Element')} · ${side(part.side)}${part.info ? ' · ' + esc(part.info) : ''}</p>`; else if (net) x += `<p class="meta">${T('Sieć')} · ${T('Nóżki: {n}', { n: net.pins.length })}${net.nails.length ? ' · ' + T('Punkty pomiarowe: {n}', { n: net.nails.length }) : ''}</p>`; else if (brd.doc) x += `<p class="meta">${T('Nie ma tego na płycie.')}</p>`;
     if (d && d.kind === 'pdf') x += `<div class="hits"><span>${hits.length ? T('W schemacie: {n}', { n: (hit >= 0 ? hit + 1 + ' / ' : '') + hits.length }) + (hit >= 0 ? ` <small>${T('Strona')} ${hits[hit].p + 1}</small>` : '') : d.done < d.pages.length ? T('Czytam strony: {a} z {b}', { a: d.done, b: d.pages.length }) : d.chars ? T('Nie ma tego w schemacie.') : T('Ten schemat to skan bez tekstu, więc nie da się w nim szukać.')}</span>${hits.length ? btn('hP', T('Poprzednie'), IC.prev) + btn('hN', T('Następne'), IC.next) : ''}</div>`;
     const dev = part ? part.info.split(' · ')[0] : !net && /[A-Z]/i.test(sel.name) && /\d/.test(sel.name) && sel.name.length > 4 ? sel.name : ''; if (dev) x += `<button class="btn sm" id="iDs">${T('Szukaj datasheetu w internecie')}</button>`;
-    const nk = noteKey(), N = nk ? store.get(nk, {}) : {}; x += `<label class="nt">${T('Notatka')}<textarea id="iNote" rows="2" maxlength="2000" placeholder="${T('np. napięcie albo wynik testu diody')}">${esc(N[sel.name] || '')}</textarea></label>`;
+    if (net && brd.doc && net.pins.length < 600) { const q = around(net); if (q.next.length) x += `<div class="ar"><span>${T('Dalej przez')}</span>${q.next.slice(0, 12).map((e) => `<button class="lk" data-go="${esc(e.p.name)}" data-as="part">${esc(e.p.name)}</button> → <button class="lk" data-go="${esc(e.net)}" data-as="net">${esc(e.net)}</button>`).join('<br>')}</div>`; if (q.ics.length) x += `<div class="ar"><span>${T('Układy')}</span>${q.ics.slice(0, 16).map((p) => `<button class="lk" data-go="${esc(p.name)}" data-as="part">${esc(p.name)}</button>`).join(' ')}</div>`; if (q.caps) x += `<div class="ar"><span>${T('Kondensatory do masy: {n}', { n: q.caps })}</span></div>`; }
+    const rd = brd.doc || d, M = (rec(rd) || {})[sel.name] || {}, inp = (k, l) => `<input data-m="${k}" value="${esc(M[k] || '')}" aria-label="${esc(l)}" maxlength="16" autocomplete="off">`;
+    if (net) x += `<div class="ms"><span></span><b>${T('Pomiar')}</b><b>${T('Dobra płyta')}</b>${[['d', T('Dioda (mV)')], ['v', T('Napięcie (V)')], ['r', T('Rezystancja (Ω)')]].map(([k, l]) => `<label>${l}</label><i class="${cmp(M[k], M['w' + k], k)}">${inp(k, l + ', ' + T('Pomiar'))}</i>${inp('w' + k, l + ', ' + T('Dobra płyta'))}`).join('')}</div>`;
+    x += `<label class="nt">${T('Notatka')}<textarea id="iNote" rows="2" maxlength="2000">${esc(M.n || '')}</textarea></label>`;
     if (part && part.pins.length) x += `<table><thead><tr><th>${T('Nóżka')}</th><th>${T('Sieć')}</th></tr></thead><tbody>${part.pins.slice(0, 3000).map((p) => `<tr data-pin="${p.id}" tabindex="0"${pin === p ? ' class="on"' : ''}><td>${esc(p.num)}${p.name ? ` <small>${esc(p.name)}</small>` : ''}</td><td class="${p.nc ? 'nc' : ''}">${esc(p.nc ? p.net || 'NC' : p.net)}</td></tr>`).join('')}</tbody></table>`;
-    else if (net) x += `<table><thead><tr><th>${T('Element')}</th><th>${T('Nóżka')}</th></tr></thead><tbody>${net.pins.slice(0, 1500).map((p) => `<tr data-part="${p.part ? p.part.id : -1}" tabindex="0"${pin === p ? ' class="on"' : ''}><td>${esc(p.part ? p.part.name : '–')}${p.side !== brd.doc.side && p.side ? ` <small>${side(p.side)}</small>` : ''}</td><td>${esc(p.num)}${p.name ? ` <small>${esc(p.name)}</small>` : ''}</td></tr>`).join('')}</tbody></table>`;
+    else if (net) x += `<table><thead><tr><th>${T('Element')}</th><th>${T('Nóżka')}</th></tr></thead><tbody>${net.pins.slice(0, 1500).map((p) => `<tr data-part="${p.part ? p.part.id : -1}" tabindex="0"${pin === p ? ' class="on"' : ''}><td>${esc(p.part ? p.part.name : '–')}${p.side && (brd.doc.dual || p.side !== brd.doc.side) ? ` <small>${side(p.side)}</small>` : ''}</td><td>${esc(p.num)}${p.name ? ` <small>${esc(p.name)}</small>` : ''}</td></tr>`).join('')}</tbody></table>`;
     h.innerHTML = x;
     $('#iCopy').onclick = async () => { try { if (android) window.PakerAndroid.copyText(sel.name); else await navigator.clipboard.writeText(sel.name); toast(T('Skopiowano')); } catch (e) { /* brak zgody na schowek */ } };
     if (hits.length && $('#hP')) { $('#hP').onclick = () => showHit(hit < 0 ? hits.length - 1 : hit - 1); $('#hN').onclick = () => showHit(hit + 1); }
     if ($('#iDs')) $('#iDs').onclick = () => openUrl('https://www.google.com/search?q=' + encodeURIComponent(dev + ' datasheet pdf'));
-    const key = sel.name; $('#iNote').onchange = (e) => { const o = store.get(nk, {}), v = e.target.value.trim(); if (v) o[key] = v; else delete o[key]; if (!store.set(nk, o)) toast(T('Nie udało się zapisać pliku')); };
+    const key = sel.name, put = (k, v) => { const o = rec(rd), m = o[key] || {}; v = v.trim(); if (v) m[k] = v; else delete m[k]; if (Object.keys(m).length) o[key] = m; else delete o[key]; saveRec(rd); };
+    $('#iNote').onchange = (e) => put('n', e.target.value);
+    for (const e of h.querySelectorAll('[data-m]')) { e.onchange = () => { put(e.dataset.m, e.value); const k = e.dataset.m.slice(-1), m = rec(rd)[key] || {}, i = h.querySelector(`[data-m="${k}"]`).parentNode; i.className = cmp(m[k], m['w' + k], k); }; e.onkeydown = (ev) => { if (ev.key === 'Enter') { const all = [...h.querySelectorAll('[data-m]')], q = all[all.indexOf(e) + 1]; e.blur(); if (q) q.focus(); } }; }
+    for (const e of h.querySelectorAll('[data-go]')) e.onclick = () => select(e.dataset.go, { from: 'list', as: e.dataset.as });
     const row = (t) => { const r = t.closest('tr[data-pin],tr[data-part]'); if (!r) return; const b = brd.doc.b; if (r.dataset.pin) { const p = b.pins[r.dataset.pin]; if (p && !p.nc) select(p.net, { from: 'list', as: 'net', pin: p }); } else { const p = b.parts[r.dataset.part]; if (p) select(p.name, { from: 'list', as: 'part', part: p }); } };
     const tb = $('table', h); if (tb) { tb.onclick = (e) => row(e.target); tb.onkeydown = (e) => { if (e.key === 'Enter') row(e.target); }; }
   }
@@ -437,21 +482,37 @@
     const add = (list, lv) => { for (const o of list) { if (n++ > 600) return; const e = document.createElement('button'); e.className = 'it'; e.style.paddingLeft = 12 + lv * 12 + 'px'; e.textContent = o.title; e.onclick = async () => { try { const D = typeof o.dest === 'string' ? await d.pdf.getDestination(o.dest) : o.dest; if (D) doc.goPage(typeof D[0] === 'number' ? D[0] : await d.pdf.getPageIndex(D[0])); } catch (x) { /* uszkodzona zakładka */ } }; h.appendChild(e); if (o.items && lv < 3) add(o.items, lv + 1); } }; add(d.outline, 0);
   }
 
+  const COLS = ['name', 'diode', 'voltage', 'resistance', 'good_diode', 'good_voltage', 'good_resistance', 'note'], KEYS = ['d', 'v', 'r', 'wd', 'wv', 'wr', 'n'];
+  function exportRec(d) {
+    const q = (v) => (/[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v), o = rec(d), txt = '\ufeff' + [COLS.join(';')].concat(Object.keys(o).map((k) => [k].concat(KEYS.map((c) => o[k][c] || '')).map(q).join(';'))).join('\r\n') + '\r\n', name = d.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}_ ().-]/gu, '_').slice(0, 80) + '-pomiary.csv', bytes = new TextEncoder().encode(txt);
+    if (android) { let s = ''; for (const c of bytes) s += String.fromCharCode(c); window.PakerAndroid.saveFile(btoa(s), name, 'text/plain'); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  function importRec(d, txt) {
+    const rows = []; let row = [''], q = false; txt = txt.replace(/^\ufeff/, ''); const sep = txt.split('\n')[0].includes(';') ? ';' : txt.split('\n')[0].includes('\t') ? '\t' : ',';
+    for (let i = 0; i < txt.length; i++) { const c = txt[i]; if (q) { if (c === '"') { if (txt[i + 1] === '"') { row[row.length - 1] += '"'; i++; } else q = false; } else row[row.length - 1] += c; } else if (c === '"') q = true; else if (c === sep) row.push(''); else if (c === '\n') { rows.push(row); row = ['']; } else if (c !== '\r') row[row.length - 1] += c; } rows.push(row);
+    const head = rows.shift().map((x) => x.trim().toLowerCase()); if (head[0] !== 'name') return -1; const o = rec(d); let n = 0;
+    for (const r of rows) { const k = r[0].trim(); if (!k || k === '__proto__') continue; const m = o[k] || {}; KEYS.forEach((c, i) => { const j = head.indexOf(COLS[i + 1]), v = j < 0 ? '' : (r[j] || '').trim(); if (v) m[c] = v.slice(0, c === 'n' ? 2000 : 16); }); if (Object.keys(m).length) { o[k] = m; n++; } }
+    saveRec(d); return n;
+  }
+  $('#mIn').onchange = async (e) => { const f = e.target.files[0], d = brd.doc || doc.doc; if (!f || !d) return; const n = importRec(d, await f.text()); renderInfo(); toast(n < 0 ? T('To nie jest plik z pomiarami.') : T('Wczytano: {n}', { n })); };
+
   /* ====================== pliki, karty, układ ====================== */
-  function setLayout(l) { const has = { d: !!doc.doc, b: !!brd.doc }; if (l !== 'board' && !has.d) l = 'board'; if (l !== 'doc' && !has.b) l = 'doc'; layout = l; const p = $('#panes'); p.dataset.l = docs.length ? l : 'none'; $('#lay').hidden = !(has.d && has.b); for (const b of $('#lay').children) { b.classList.toggle('on', b.dataset.l === l); b.setAttribute('aria-pressed', b.dataset.l === l); } $('#start').hidden = !!docs.length; $('#side').hidden = $('#bSide').hidden = !docs.length; }
+  function setLayout(l) { const has = { d: !!doc.doc, b: !!brd.doc }; if (l !== 'board' && !has.d) l = 'board'; if (l !== 'doc' && !has.b) l = 'doc'; layout = l; const p = $('#panes'); p.dataset.l = docs.length ? l : 'none'; $('#lay').hidden = !(has.d && has.b); for (const b of $('#lay').children) { b.classList.toggle('on', b.dataset.l === l); b.setAttribute('aria-pressed', b.dataset.l === l); } $('#start').hidden = !!docs.length || !$('#lib').hidden; if (!docs.length) renderRecent(); $('#side').hidden = $('#bSide').hidden = !docs.length; }
   function renderTabs() {
     const t = $('#tabs'); t.innerHTML = ''; for (const d of docs) { const on = doc.doc === d || brd.doc === d, e = document.createElement('div'); e.className = 'tab' + (on ? ' on' : ''); e.innerHTML = `<button role="tab" aria-selected="${on}" title="${esc(d.name)}"><i class="${d.kind === 'board' ? 'kb' : 'kd'}"></i><span>${esc(d.name)}</span></button><button class="x" aria-label="${esc(T('Zamknij'))}: ${esc(d.name)}">×</button>`; e.children[0].onclick = () => activate(d, true); e.children[1].onclick = () => closeDoc(d); t.appendChild(e); }
   }
-  function activate(d, show) { const p = d.kind === 'board' ? brd : doc; if (p.doc !== d) { p.doc = d; sel = null; hits = []; hit = -1; } if (show) setLayout(layout === 'split' && doc.doc && brd.doc ? 'split' : d.kind === 'board' ? 'board' : 'doc'); renderTabs(); syncSide(); $('#dInv').setAttribute('aria-pressed', prefs.invert); p.resize(); p.redraw(); renderInfo(); if (!$('#res').hidden) search(); }
+  function activate(d, show) { const M = d.mate; if (M && docs.includes(M)) { const q = M.kind === 'board' ? brd : doc; if (q.doc !== M) { q.doc = M; sel = null; hits = []; hit = -1; q.resize(); q.redraw(); } } const p = d.kind === 'board' ? brd : doc; if (p.doc !== d) { p.doc = d; sel = null; hits = []; hit = -1; } if (show) setLayout(layout === 'split' && doc.doc && brd.doc ? 'split' : d.kind === 'board' ? 'board' : 'doc'); renderTabs(); syncSide(); $('#dInv').setAttribute('aria-pressed', prefs.invert); p.resize(); p.redraw(); renderInfo(); if (!$('#res').hidden) search(); }
   function closeDoc(d) { const i = docs.indexOf(d); if (i < 0) return; docs.splice(i, 1); d.closed = true; d.run = -1; if (d.hiTask) d.hiTask.cancel(); if (d.task) d.task.destroy(); const p = d.kind === 'board' ? brd : doc; if (p.doc === d) { p.doc = null; sel = null; hits = []; hit = -1; const n = docs.filter((o) => (o.kind === 'board') === (d.kind === 'board')).pop(); if (n) p.doc = n; } setLayout(layout); renderTabs(); syncSide(); doc.resize(); brd.resize(); doc.redraw(); brd.redraw(); showSearch(false); renderInfo(); }
 
-  const why = (e, name) => { const c = e && e.code, i = (e && e.info) || {}; return name + ': ' + (c === 'unsupported' ? T('Format {f} nie jest jeszcze obsługiwany.', i) : c === 'unknown' ? T('Nieznany format pliku.') : c === 'archive' ? T('To archiwum. Najpierw je rozpakuj, a potem otwórz pliki ze środka.') : c === 'asc' ? T('Brakuje pliku pins.asc. Zaznacz razem format.asc, pins.asc i nails.asc.') : c === 'fzbad' ? T('Klucz FZ nie pasuje do tego pliku.') : c === 'big' ? T('Plik jest za duży (limit {s}).', { s: '300 MB' }) : c === 'empty' ? T('W pliku nie ma żadnych elementów.') : T('Nie udało się odczytać pliku')); };
+  const why = (e, name) => { const c = e && e.code, i = (e && e.info) || {}; return name + ': ' + (c === 'unsupported' ? T('Format {f} nie jest jeszcze obsługiwany.', i) : c === 'unknown' ? T('Nieznany format pliku.') : c === 'archive' ? T('Archiwum RAR lub 7z najpierw rozpakuj, na przykład programem Paker.') : c === 'asc' ? T('Brakuje pliku pins.asc. Zaznacz razem format.asc, pins.asc i nails.asc.') : c === 'password' || c === 'ziplocked' ? T('Ten plik jest zabezpieczony hasłem.') : c === 'big' ? T('Plik jest za duży (limit {s}).', { s: '300 MB' }) : c === 'empty' ? T('W pliku nie ma żadnych elementów.') : T('Nie udało się odczytać pliku')); };
+  const KEYS_ = { fz: ['fzkey', 44, (v) => B.parseKey(v), () => T('Ten plik FZ jest zaszyfrowany. Program nie zawiera klucza. Jeśli masz własny, wklej go tutaj (44 liczby szesnastkowe).')], xzz: ['xzzkey', 8, (v) => B.parseDesKey(v), () => T('Ten plik XZZ jest zaszyfrowany. Program nie zawiera klucza. Jeśli masz własny, wklej go tutaj (16 znaków szesnastkowych).')] };
   async function openBoard(name, bytes) {
-    let key = B.parseKey(store.get('fzkey', ''));
+    const K = { fz: B.parseKey(store.get('fzkey', '')), xzz: B.parseDesKey(store.get('xzzkey', '')) };
     for (;;) {
-      try { return await B.parse(name, bytes, { fzKey: key }); } catch (e) {
-        if (e.code !== 'fzkey' && e.code !== 'fzbad') throw e; const f = document.createElement('textarea'); f.rows = 5; f.spellcheck = false; f.value = e.code === 'fzbad' ? store.get('fzkey', '') : '';
-        const v = await ask(name, (e.code === 'fzbad' ? T('Klucz FZ nie pasuje do tego pliku.') + ' ' : '') + T('Ten plik FZ jest zaszyfrowany. Program nie zawiera klucza. Jeśli masz własny, wklej go tutaj (44 liczby szesnastkowe).'), f); if (v == null) return null; key = B.parseKey(v); if (key) store.set('fzkey', v); else key = new Array(44).fill(0);
+      try { return await B.parse(name, bytes, { fzKey: K.fz, xzzKey: K.xzz }); } catch (e) {
+        const m = /^(fz|xzz)(key|bad)$/.exec(e.code || ''); if (!m) throw e; const [slot, len, parse, msg] = KEYS_[m[1]], bad = m[2] === 'bad', f = document.createElement('textarea'); f.rows = 4; f.spellcheck = false; f.value = bad ? store.get(slot, '') : '';
+        const v = await ask(name, (bad ? T('Klucz nie pasuje do tego pliku.') + ' ' : '') + msg(), f); if (v == null) return null; K[m[1]] = parse(v); if (K[m[1]]) store.set(slot, v.trim()); else K[m[1]] = m[1] === 'fz' ? new Array(len).fill(0) : new Uint8Array(len);
       }
     }
   }
@@ -459,12 +520,13 @@
   /* files: [{ name, size, bytes() }] – pliki otwierane po kolei, żeby okna z pytaniami się nie nakładały */
   const addFiles = (files) => (busy = busy.then(() => addNow(files)).catch(() => {}));
   async function addNow(files) {
-    const errs = [], asc = {}, two = files.length > 1; let lastD = null, lastB = null; document.body.classList.add('busy');
-    for (const f of files) {
-      try {
+    const errs = [], asc = {}; files = files.slice(); let lastD = null, lastB = null; document.body.classList.add('busy');
+    for (let fi = 0; fi < files.length; fi++) {
+      const f = files[fi]; try {
         if (f.size > MAX_FILE) throw { code: 'big' }; const bytes = await f.bytes(), kind = B.detect(f.name, bytes), low = f.name.toLowerCase(); let d = null;
         if (kind === 'asc') { const k = /(format|pins|nails|parts|nets)\.asc$/.exec(low); asc[k ? k[1] + '.asc' : 'pins.asc'] = bytes; asc.name = asc.name || f.name; continue; }
         if (kind === 'archive') throw { code: 'archive' };
+        if (kind === 'zip') { const l = (await B.unzip(bytes)).filter((x) => OPENS.test(x.name) && !/^\._/.test(x.name) && !/__MACOSX/.test(x.path)); if (!l.length) throw { code: 'unknown' }; const S = l.filter((x) => !/\.zip$/i.test(x.name)); if (S.length > 6) { lib = S.map((x) => ({ name: x.name, dir: x.path.slice(0, -x.name.length), size: x.size, bytes: x.bytes })); libFrom = f.name; openLib(true); } else files.push(...S); continue; }
         if (kind === 'pdf') d = await openPdf(f.name, bytes);
         else if (kind === 'image') { const bmp = await createImageBitmap(new Blob([bytes])); d = { kind: 'image', name: f.name, pages: [{ x: 0, y: 0, w: bmp.width, h: bmp.height, lo: bmp, lines: [] }], view: { s: 1, ox: 0, oy: 0 }, fresh: true }; }
         else { const b = await openBoard(f.name, bytes); if (b) d = mkBoard(f.name, b); }
@@ -473,20 +535,55 @@
     }
     if (asc.name) try { const d = mkBoard(/^(format|pins|nails)\.asc$/i.test(asc.name) ? 'ASC' : asc.name, B.parseAscSet(asc)); d.id = uid++; docs.push(d); lastB = d; } catch (e) { errs.push(why(e, asc.name)); }
     document.body.classList.remove('busy'); showErr(errs); if (!lastD && !lastB) return;
+    if (lastD && lastB) { lastD.mate = lastB; lastB.mate = lastD; }
     if (lastD) { doc.doc = lastD; } if (lastB) brd.doc = lastB; sel = null; hits = []; hit = -1;
-    const narrow = matchMedia('(max-width:760px)').matches; setLayout(doc.doc && brd.doc && !narrow ? 'split' : lastB && !lastD ? 'board' : 'doc'); void two;
+    const narrow = matchMedia('(max-width:760px)').matches; openLib(false); setLayout(doc.doc && brd.doc && !narrow ? 'split' : lastB && !lastD ? 'board' : 'doc');
     renderTabs(); syncSide(); $('#dInv').setAttribute('aria-pressed', prefs.invert); doc.resize(); brd.resize(); renderInfo();
     for (const d of docs) if (d.kind === 'pdf' && !d.run) indexPdf(d);
   }
   function mkBoard(name, b) { const top = b.parts.filter((p) => p.side === B.TOP).length, bot = b.parts.filter((p) => p.side === B.BOTTOM).length; return { kind: 'board', name, b, side: bot > top * 3 ? B.BOTTOM : B.TOP, rot: 0, view: { s: 1, ox: 0, oy: 0 }, fresh: true }; }
   const wrap = (fs) => [...fs].map((f) => ({ name: f.name, size: f.size, bytes: async () => new Uint8Array(await f.arrayBuffer()) }));
 
+  /* ====================== biblioteka: folder ze schematami i płytami ====================== */
+  const OPENS = /\.(pdf|png|jpe?g|webp|brd2?|bdv|bvr?|asc|cad|gcd|cst|fz|cae|tvw|pcb|zip)$/i, isDoc = (n) => /\.(pdf|png|jpe?g|webp)$/i.test(n);
+  let lib = null, libFrom = '', groups = null;
+  /* wspólny rdzeń nazwy: „NM-B601 boardview.brd” i „NM-B601_Schematic.pdf” to para */
+  const stem = (n) => n.toLowerCase().replace(/\.[^.]+$/, '').replace(/board\s*-?_?view|schematics?|schemat|schem|sch(?![a-z])|\bbrd\b|diagram/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
+  function group() {
+    const m = new Map(), dirs = new Map(); for (const f of lib) { const k = stem(f.name) || f.name.toLowerCase(), g = m.get(k) || { k, doc: [], brd: [], name: f.name.replace(/\.[^.]+$/, ''), dir: f.dir }; (isDoc(f.name) ? g.doc : g.brd).push(f); m.set(k, g); if (!dirs.has(f.dir)) dirs.set(f.dir, []); dirs.get(f.dir).push(f); }
+    /* folder z dokładnie jedną płytą i jednym schematem też jest parą */
+    for (const l of dirs.values()) { const a = l.filter((f) => isDoc(f.name)), b = l.filter((f) => !isDoc(f.name) && !/\.(asc|zip)$/i.test(f.name)); if (l[0].dir && a.length === 1 && b.length === 1) { const x = m.get(stem(b[0].name)), y = m.get(stem(a[0].name)); if (x && y && x !== y && !x.doc.length && y.doc.length === 1 && !y.brd.length) { x.doc.push(a[0]); m.delete(y.k); } } }
+    groups = [...m.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); for (const g of groups) g.s = (g.doc.concat(g.brd).map((f) => f.dir + f.name).join(' ')).toLowerCase();
+  }
+  function openGroup(g) { const asc = g.brd.filter((f) => /\.asc$/i.test(f.name)), b = asc.length ? lib.filter((f) => f.dir === asc[0].dir && /\.asc$/i.test(f.name)) : g.brd.slice(0, 1), d = g.doc.slice().sort((x, y) => y.size - x.size).slice(0, 1); addFiles(d.concat(b)); }
+  function openLib(on) { $('#lib').hidden = !on; $('#bLib').setAttribute('aria-pressed', on); $('#start').hidden = on || !!docs.length; if (on) { groups = null; renderLib(); if (lib) $('#lq').focus(); } }
+  function renderLib() {
+    const r = $('#lr'); r.innerHTML = ''; if (!lib) { r.innerHTML = `<p class="note">${T('Wskaż folder ze schematami i płytami. Program znajdzie pliki także w podfolderach i połączy schemat z płytą po nazwie.')}</p>`; return; } if (!groups) group();
+    const q = $('#lq').value.trim().toLowerCase().split(/\s+/).filter(Boolean), hit = groups.filter((g) => q.every((w) => g.s.includes(w))), info = document.createElement('p'); info.className = 'note'; info.textContent = (libFrom ? libFrom + ' · ' : '') + T('Pozycje: {n}', { n: hit.length }); r.appendChild(info);
+    for (const g of hit.slice(0, 300)) { const e = document.createElement('button'); e.className = 'it'; e.innerHTML = `<span><b>${esc(g.name)}</b><small class="path">${esc(g.dir || '')}</small></span><span class="kinds">${g.doc.length ? `<i class="kd"></i>${T('Schemat')}` : ''} ${g.brd.length ? `<i class="kb"></i>${T('Płyta')}` : ''}</span>`; e.onclick = () => openGroup(g); r.appendChild(e); }
+    if (hit.length > 300) { const m = document.createElement('p'); m.className = 'note'; m.textContent = T('Wpisz więcej, żeby zawęzić listę.'); r.appendChild(m); }
+  }
+  const fromDesk = (l) => l.map((f) => ({ name: f.name, dir: f.dir, size: f.size, bytes: async () => { const x = await window.paker.read(f.id); if (!x) throw { code: 'gone' }; return new Uint8Array(x); } }));
+  const setDesk = (o) => { if (!o) return; lib = fromDesk(o.files); libFrom = o.name; groups = null; if (!$('#lib').hidden) renderLib(); };
+  $('#bLib').onclick = async () => { const on = $('#lib').hidden; openLib(on); if (on && !lib && desktop) setDesk(await window.paker.library(false)); };
+  $('#lX').onclick = () => openLib(false); let lT = 0; $('#lq').oninput = () => { clearTimeout(lT); lT = setTimeout(renderLib, 90); };
+  $('#lPick').onclick = async () => { if (desktop) setDesk(await window.paker.library(true)); else $('#dIn').click(); };
+  $('#dIn').onchange = (e) => { const l = [...e.target.files].filter((f) => OPENS.test(f.name)); if (!l.length) { if (e.target.files.length) toast(T('Nic nie znaleziono.')); return; } libFrom = l[0].webkitRelativePath.split('/')[0]; lib = l.map((f) => ({ name: f.name, dir: f.webkitRelativePath.split('/').slice(1, -1).join('/'), size: f.size, bytes: async () => new Uint8Array(await f.arrayBuffer()) })); groups = null; renderLib(); };
+  if (android) $('#bLib').hidden = true;
+
+  /* ostatnio otwierane (program na komputer): 3 pozycje, reszta pod „Pokaż więcej” */
+  let more = false;
+  async function renderRecent() { if (!desktop || !window.paker.recent) return; const l = await window.paker.recent(), h = $('#recent'); h.innerHTML = l.length ? `<h3>${T('Ostatnio otwierane')}</h3>` : ''; for (const f of l.slice(0, more ? 20 : 3)) { const e = document.createElement('button'); e.className = 'it'; e.innerHTML = `<b>${esc(f.name)}</b><small>${esc(f.dir)}</small>`; e.onclick = () => addFiles(fromDesk([f])); h.appendChild(e); } if (l.length > 3) { const e = document.createElement('button'); e.className = 'lk'; e.textContent = more ? T('Pokaż mniej') : T('Pokaż więcej'); e.onclick = () => { more = !more; renderRecent(); }; h.appendChild(e); } }
+  renderRecent();
+
   $('#bOpen').onclick = $('#sOpen').onclick = () => $('#fIn').click();
-  $('#fIn').onchange = (e) => { const f = wrap(e.target.files); e.target.value = ''; if (f.length) addFiles(f); };
+  $('#fIn').onchange = (e) => { const l = [...e.target.files]; e.target.value = ''; openPicked(l); };
+  /* na komputerze program dobiera drugi plik z pary (płyta ↔ schemat) leżący w tym samym folderze */
+  async function openPicked(l) { if (!l.length) return; const f = wrap(l); if (desktop) { const mate = await window.paker.opened(l); if (mate && !docs.some((d) => d.name === mate.name)) f.push(...fromDesk([mate])); } addFiles(f); }
   $('#sDemo').onclick = () => addFiles(['sample-schematic.pdf', 'sample-board.brd'].map((n) => ({ name: n, size: 0, bytes: async () => new Uint8Array(await (await fetch(n)).arrayBuffer()) })));
   window.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('#panes').classList.add('over'); } });
   window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('#panes').classList.remove('over'); });
-  window.addEventListener('drop', (e) => { $('#panes').classList.remove('over'); if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFiles(wrap(e.dataTransfer.files)); } });
+  window.addEventListener('drop', (e) => { $('#panes').classList.remove('over'); if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); openPicked([...e.dataTransfer.files]); } });
   $('#lay').onclick = (e) => { const l = e.target.dataset.l; if (l) { setLayout(l); doc.resize(); brd.resize(); } };
   $('#bSide').onclick = () => { const o = $('#side').classList.toggle('open'); if (o) $('#q').focus(); };
   $('#dPrev').onclick = () => doc.goPage(doc.page() - 1); $('#dNext').onclick = () => doc.goPage(doc.page() + 1);
@@ -495,16 +592,17 @@
   $('#dFit').onclick = () => doc.go(doc.pageFit(doc.page()));
   $('#dRot').onclick = async () => { const d = doc.doc; if (!d) return; const i = doc.page(); if (d.kind === 'image') { const p = d.pages[0], c = document.createElement('canvas'); c.width = p.h; c.height = p.w; const x = c.getContext('2d'); x.translate(p.h, 0); x.rotate(Math.PI / 2); x.drawImage(p.lo, 0, 0); d.pages = [{ x: 0, y: 0, w: c.width, h: c.height, lo: c, lines: [] }]; } else { d.rot = (d.rot + 90) % 360; d.hi = []; d.lru = []; hits = []; hit = -1; for (const p of d.pages) { [p.w, p.h] = [p.h, p.w]; p.lo = null; p.lines = null; } layoutPages(d); indexPdf(d); } doc.fit(i); };
   $('#dInv').onclick = (e) => { prefs.invert = !prefs.invert; savePrefs(); e.currentTarget.setAttribute('aria-pressed', prefs.invert); doc.redraw(); };
-  $('#bSd').onclick = (e) => { if (e.target.dataset.s) brd.setSide(+e.target.dataset.s); };
+  $('#bSd').onclick = (e) => { if (e.target.dataset.s === '0') { brd.setDual(true); brd.redraw(); } else if (e.target.dataset.s) brd.setSide(+e.target.dataset.s); };
+  $('#bMeas').setAttribute('aria-pressed', prefs.meas); $('#bMeas').onclick = (e) => { prefs.meas = !prefs.meas; savePrefs(); e.currentTarget.setAttribute('aria-pressed', prefs.meas); brd.redraw(); };
   $('#bRot').onclick = () => { if (brd.doc) brd.turn(() => { brd.doc.rot = (brd.doc.rot + 1) % 4; }); };
-  $('#bFit').onclick = () => { if (brd.doc) brd.go(brd.fitBox(brd.turned(brd.doc.b.bb), 16)); };
+  $('#bFit').onclick = () => { if (brd.doc) brd.go(brd.fitBox(brd.whole(), 16)); };
   /* przesuwany podział paneli */
   { const s = $('#split'); s.onpointerdown = (e) => { s.setPointerCapture(e.pointerId); s.onpointermove = (m) => { const r = $('#panes').getBoundingClientRect(); const f = Math.min(0.8, Math.max(0.2, (m.clientX - r.left) / r.width)); $('#panes').style.setProperty('--a', f); $('#panes').style.setProperty('--b', 1 - f); }; }; s.onpointerup = s.onpointercancel = () => { s.onpointermove = null; }; }
   window.addEventListener('keydown', (e) => {
     if ($('#dlg').open) return; if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); if (docs.length) { $('#side').classList.add('open'); $('#q').focus(); $('#q').select(); } return; } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#fIn').click(); return; }
     if (e.key === 'F3') { e.preventDefault(); showHit(hit + (e.shiftKey ? -1 : 1)); return; }
     if (/INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '') || e.ctrlKey || e.metaKey || e.altKey) return; const onBtn = /BUTTON|TR/.test((e.target || {}).tagName || ''), k = e.key.toLowerCase();
-    if (e.key === 'PageDown' && doc.doc) { e.preventDefault(); doc.goPage(doc.page() + 1); } else if (e.key === 'PageUp' && doc.doc) { e.preventDefault(); doc.goPage(doc.page() - 1); } else if (e.key === ' ' && !onBtn && brd.doc) { e.preventDefault(); brd.setSide(brd.doc.side === B.TOP ? B.BOTTOM : B.TOP); } else if (k === 'r' && brd.doc) $('#bRot').click(); else if (k === 'f') { if (doc.doc) $('#dFit').click(); if (brd.doc) $('#bFit').click(); } else if (k === 'n') showHit(hit + 1); else if (e.key === 'Escape') { $('#side').classList.remove('open'); select(null); } else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+    if (e.key === 'PageDown' && doc.doc) { e.preventDefault(); doc.goPage(doc.page() + 1); } else if (e.key === 'PageUp' && doc.doc) { e.preventDefault(); doc.goPage(doc.page() - 1); } else if (e.key === ' ' && !onBtn && brd.doc) { e.preventDefault(); brd.setSide(brd.doc.side === B.TOP ? B.BOTTOM : B.TOP); } else if (k === 'r' && brd.doc) $('#bRot').click(); else if (k === 'b' && brd.doc) { brd.setDual(!brd.doc.dual); brd.redraw(); } else if (k === 'f') { if (doc.doc) $('#dFit').click(); if (brd.doc) $('#bFit').click(); } else if (k === 'n') showHit(hit + 1); else if (e.key === 'Escape') { if (!$('#lib').hidden) { openLib(false); return; } $('#side').classList.remove('open'); select(null); } else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
   });
   new MutationObserver(() => { brd.redraw(); doc.redraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.pakerPause = () => { const n = $('#iNote'); if (n && n === document.activeElement) n.blur(); };

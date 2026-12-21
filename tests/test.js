@@ -67,9 +67,39 @@ const ascFmt = () => [...Array(8).fill('nagłówek'), ...OUT.map((p) => p.map(in
   check(await B.parse('m.fz', ct, { fzKey: K }), { outline: false, nail: 'EC_ON' });
   await assert.rejects(B.parse('m.fz', ct), (x) => x.code === 'fzkey'); await assert.rejects(B.parse('m.fz', ct, { fzKey: K.map((v) => v ^ 1) }), (x) => x.code === 'fzbad');
 
+  /* BVR3 ze współrzędnymi bezwzględnymi */
+  check(await B.parse('g2.bvr', enc(bvr3.replace(/PIN_ORIGIN (\S+) (\S+)/g, '@').split('@').reduce((a, x, i) => { const q = PARTS.flatMap((p) => p[2])[i - 1]; return a + `PIN_ORIGIN ${q[0]} ${q[1]}` + x; }))));
+
+  /* DES porównany z OpenSSL (3DES z trzema tymi samymi kluczami to zwykły DES) */
+  const crypto = require('crypto'), dk = Buffer.from('0123456789abcdef', 'hex'), desEnc = (buf) => { const c = crypto.createCipheriv('des-ede3', Buffer.concat([dk, dk, dk]), null); c.setAutoPadding(false); const n = buf.length & ~7; return Buffer.concat([c.update(buf.subarray(0, n)), c.final(), buf.subarray(n)]); };
+  const plain = crypto.createHash('sha512').update('x').digest(); assert.deepStrictEqual(Buffer.from(B._.des(new Uint8Array(desEnc(plain)), new Uint8Array(dk))), plain);
+  const LE = (...v) => { const b = Buffer.alloc(v.length * 4); v.forEach((x, i) => b.writeInt32LE(x | 0, i * 4)); return b; }, cat = Buffer.concat, ps = (t) => cat([Buffer.from([t.length]), Buffer.from(t)]), ls = (t) => cat([LE(t.length), Buffer.from(t)]);
+  /* XZZ: góra po lewej, dół narysowany w odbiciu po prawej (przerwa 20 mil) */
+  const M = 1e4, mirrored = (x) => 1000 + 20 + (1000 - x), blk = (t, d) => cat([Buffer.from([t]), LE(d.length), d]), xnets = ['+3VALW', 'EC_ON', 'GND', 'NC'];
+  const xpart = ([n, sd, pins]) => { const body = cat([LE(1, 0, 0, 0), Buffer.from([1, 0]), ls('GRP'), Buffer.from([6]), LE(30 + n.length), Buffer.alloc(26), ls(n), ...pins.map((q, i) => blk(9, cat([LE(0, (sd === 'B' ? mirrored(q[0]) : q[0]) * M, q[1] * M, 0, 0), ls(String(i + 1)), LE(16 * M, 16 * M), Buffer.alloc(24), LE(xnets.indexOf(q[2]) + 1, 0, 0)]))), blk(6, cat([LE(17), Buffer.alloc(22), ls('22uF')]))]); let d = cat([LE(body.length), body]); d = cat([d, Buffer.alloc((8 - d.length % 8) % 8)]); return blk(7, desEnc(d)); };
+  const loop = (f) => OUT.map((p, i) => { const q = OUT[(i + 1) % 4]; return blk(5, LE(28, f(p[0]) * M, p[1] * M, f(q[0]) * M, q[1] * M, M, 0)); });
+  const mainB = cat([...loop((x) => x), ...loop(mirrored), ...PARTS.map(xpart), blk(9, cat([LE(1, mirrored(300) * M, 400 * M, 0, 0), ls('TP1'), Buffer.alloc(32), LE(2)]))]), netB = cat(xnets.map((n, i) => cat([LE(n.length + 8, i + 1), Buffer.from(n)])));
+  const xh = Buffer.alloc(0x40); xh.write('XZZPCB V1.0'); xh.writeInt32LE(0x20, 0x20); xh.writeInt32LE(0x20 + 4 + mainB.length, 0x24); xh.writeInt32LE(0x20 + 4 + mainB.length + 4, 0x28); const xf = new Uint8Array(cat([xh, LE(mainB.length), mainB, LE(0), LE(netB.length), netB]));
+  const xk = B.parseDesKey('0x0123456789ABCDEF'), xz = await B.parse('n.pcb', xf, { xzzKey: xk }); check(xz, { nail: 'EC_ON' }); assert.strictEqual(xz.partMap.get('R1').info, '22uF');
+  await assert.rejects(B.parse('n.pcb', xf), (x) => x.code === 'xzzkey'); await assert.rejects(B.parse('n.pcb', xf, { xzzKey: B.parseDesKey('1111111111111111') }), (x) => x.code === 'xzzbad');
+
+  /* TVW: dwie warstwy miedzi, wiercenie i obrys */
+  const all = PARTS.flatMap(([, sd, pins]) => pins.map((q) => [sd, ...q])), hd = (t, name, type) => cat([LE(0, t, 2, 1), ps(name), ps(name), ps('x.cad'), LE(type, 0, 0)]);
+  const copper = (sd, name, type) => { const pads = all.filter((q) => q[0] === sd); return cat([hd(3, name, type), LE(11), LE(1, 1800, 1600, 1, 0, 0), LE(1, 0, 1), LE(pads.length, 2), ...pads.map((q) => cat([LE(xnets.indexOf(q[3]), 10, q[1] * 100, q[2] * 100), Buffer.from([1, 1, 0, 0]), LE(0, 0, 0, 0), Buffer.from([0, 0])])), LE(0), LE(0), LE(0), LE(0, 0), LE(7), LE(0), LE(0, 4), LE(0, 0), LE(0, 0), LE(0, 0)]); };
+  const drill = (name, type, recs) => cat([hd(1, name, type), LE(0, 0, 2), Buffer.alloc(29), Buffer.from([0]), LE(recs.length, 0, 0, 0, 0, 0), ...recs]);
+  const tpart = ([n, sd, pins]) => cat([ps(n), LE(0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0), Buffer.from([0]), ps('100K'), ps(''), ps(''), ps('CHIP'), LE(pins.length, sd === 'T' ? 1 : 2, 0), ...pins.map((q, i) => cat([LE(i * 8, 0, i + 1), ps(String(i + 1)), LE(0)]))]);
+  const tvw = (pw) => new Uint8Array(cat([ps('O43'), LE(1), ps('cust'), ps(pw), ps('date'), ps(''), ps(''), ps(''), LE(0, 0, 0, 4), copper('T', 'TOP', 1), copper('B', 'BOTTOM', 2), drill('DRILL', 11, [cat([Buffer.from([8]), LE(1, 1, 30000, 40000)])]), drill('ROUL', 12, OUT.map((p, i) => { const q = OUT[(i + 1) % 4]; return cat([Buffer.from([10]), LE(-1, 1, p[0] * 100, p[1] * 100, q[0] * 100, q[1] * 100, 0)]); })), LE(0, 0, 0, 0), LE(4, 4), ...xnets.map(ps), LE(0, 0, 4), ps('ProbeDB#'), Buffer.alloc(700, 7), LE(2, 0), ...PARTS.map(tpart), LE(3, 0)]));
+  const tv = await B.parse('o.tvw', tvw('')); check(tv); assert.strictEqual(tv.nets.get('EC_ON').nails.length, 1); near(tv.partMap.get('U1').pins[0].r, 8); assert.ok(tv.partMap.get('R1').info.includes('100K'));
+  await assert.rejects(B.parse('o.tvw', tvw('sekret')), (x) => x.code === 'password');
+
+  /* ZIP: wpis spakowany i bez kompresji */
+  const zent = [['a/płyta.brd', Buffer.from(brd()), 8], ['a/opis.txt', Buffer.from('x'), 0]], loc = [], cen = []; let off = 0;
+  for (const [n, d, m] of zent) { const nb = Buffer.from(n), c = m ? zlib.deflateRawSync(d) : d, h = Buffer.alloc(30), k = Buffer.alloc(46); h.writeUInt32LE(0x04034b50); h.writeUInt16LE(nb.length, 26); k.writeUInt32LE(0x02014b50); k.writeUInt16LE(m, 10); k.writeUInt32LE(c.length, 20); k.writeUInt32LE(d.length, 24); k.writeUInt16LE(nb.length, 28); k.writeUInt32LE(off, 42); loc.push(h, nb, c); cen.push(k, nb); off += 30 + nb.length + c.length; }
+  const cb = cat(cen), eo = Buffer.alloc(22); eo.writeUInt32LE(0x06054b50); eo.writeUInt16LE(2, 10); eo.writeUInt32LE(off, 16); const un = await B.unzip(new Uint8Array(cat([...loc, cb, eo]))); assert.deepStrictEqual(un.map((x) => x.name), ['płyta.brd', 'opis.txt']); check(await B.parse(un[0].name, await un[0].bytes()), { nail: 'EC_ON' });
+
   /* pliki obce i uszkodzone nie wywracają programu */
-  for (const [n, d, code] of [['x.brd', enc('byle co'), 'unknown'], ['x.pcb', enc('XZZPCB....................'), 'unsupported'], ['x.tvw', enc('O'), 'unsupported'], ['x.cst', enc('zz'), 'broken'], ['x.brd', enc('str_length:\nvar_data:\n0 0 0 0\n'), 'empty']]) await assert.rejects(B.parse(n, d), (x) => x.code === code, n + ' ' + code);
-  assert.strictEqual(B.detect('s.pdf', enc('%PDF-1.7')), 'pdf'); assert.strictEqual(B.detect('s.brd', enc('PK\x03\x04')), 'archive');
+  for (const [n, d, code] of [['x.brd', enc('byle co'), 'unknown'], ['x.pcb', enc('XZZPCB....................'), 'xzzkey'], ['x.tvw', enc('O'), 'broken'], ['x.cst', enc('zz'), 'broken'], ['x.brd', enc('str_length:\nvar_data:\n0 0 0 0\n'), 'empty']]) await assert.rejects(B.parse(n, d), (x) => x.code === code, n + ' ' + code);
+  assert.strictEqual(B.detect('s.pdf', enc('%PDF-1.7')), 'pdf'); assert.strictEqual(B.detect('s.brd', enc('PK\x03\x04')), 'zip');
 
   const s = await B.parse('sample-board.brd', new Uint8Array(fs.readFileSync(path.join(__dirname, '../shared/sample-board.brd')))); assert.ok(s.parts.length === 79 && s.partMap.get('U1').pins.length === 440);
 

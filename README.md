@@ -11,17 +11,26 @@ Przeglądarka schematów laptopów, datasheetów i płyt (boardview) z rodziny P
 | CAD | `.cad` `.gcd` | GenCAD i eksport FABmaster |
 | ASC | `format.asc` + `pins.asc` + `nails.asc` | otwieraj razem |
 | CST | `.cst` | Castw |
-| FZ | `.fz` | niezaszyfrowany od razu; zaszyfrowany po podaniu własnego klucza |
+| TVW | `.tvw` | Tebo-ICT View; pliki z hasłem nie są otwierane |
+| XZZ | `.pcb` | po podaniu własnego klucza |
+| FZ | `.fz` `.cae` | niezaszyfrowany od razu; zaszyfrowany po podaniu własnego klucza |
 
-Format jest rozpoznawany po zawartości, nie po rozszerzeniu.
+Pliki spakowane w ZIP otwierają się bez rozpakowywania. Format jest rozpoznawany po zawartości, nie po rozszerzeniu.
+
+## Najważniejsze funkcje
+- **Pomiary:** dioda, napięcie i rezystancja przy każdej sieci, obok wartości z dobrej płyty. Program sam zaznacza na płycie, co odbiega. Zapis i odczyt w pliku CSV.
+- **Biblioteka:** wskazujesz folder, program przeszukuje podfoldery i łączy schemat z płytą po nazwie.
+- **Sieć w skrócie:** układy, kondensatory do masy i elementy, przez które sieć prowadzi dalej.
+- **Obie strony płyty naraz**, lista zasilań, notatki, ciemny schemat, 14 języków.
 
 ## Ograniczenia (uczciwie)
-- Nieobsługiwane: TVW, XZZ PCB, Allegro BRD, Altium. Program je rozpoznaje i mówi o tym wprost.
-- W programie nie ma klucza do plików FZ.
+- Nieobsługiwane: Allegro BRD i Altium. Program je rozpoznaje i mówi o tym wprost.
+- W programie nie ma kluczy do plików FZ i XZZ.
+- Odczyt TVW i XZZ sprawdzono na plikach zbudowanych według opisu formatu, nie na dużym zbiorze prawdziwych płyt.
 - Większość formatów boardview nie zawiera wymiarów pól, więc wielkość nóżek i obrysy elementów są wyliczane z ich rozstawu.
 
 ## Obsługa
-Kółko lub szczypanie – powiększanie (datasheet w pionie: kółko przewija, z Ctrl powiększa), przeciąganie – przesuwanie, `Page Up/Down` – strony, `Ctrl+F` – szukaj, `F3` lub `N` – następne wystąpienie, spacja – druga strona płyty, `R` – obrót płyty, `F` – dopasuj, `Esc` – wyczyść zaznaczenie.
+Kółko lub szczypanie – powiększanie (datasheet w pionie: kółko przewija, z Ctrl powiększa), przeciąganie – przesuwanie, `Page Up/Down` – strony, `Ctrl+F` – szukaj, `F3` lub `N` – następne wystąpienie, spacja – druga strona płyty, `B` – obie strony naraz, `R` – obrót płyty, `F` – dopasuj, `Esc` – wyczyść zaznaczenie.
 
 ## Prywatność
 Pliki są czytane lokalnie i nigdzie nie są wysyłane. Przycisk „Szukaj datasheetu w internecie” otwiera wyszukiwarkę z nazwą układu.

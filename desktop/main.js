@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, shell, session, protocol, net } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, protocol, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -10,14 +10,46 @@ let win = null;
 const trusted = e => win && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url === APP_URL;
 
 /* pliki podane przy uruchomieniu („Otwórz za pomocą”, przeciągnięcie na ikonę) */
-const EXT = /\.(pdf|png|jpe?g|webp|gif|bmp|brd2?|bdv|bvr?|asc|cad|gcd|cst|fz)$/i, MAX = 300 * 1024 * 1024;
+const EXT = /\.(pdf|png|jpe?g|webp|gif|bmp|brd2?|bdv|bvr?|asc|cad|gcd|cst|fz|cae|tvw|pcb|zip)$/i, MAX = 300 * 1024 * 1024;
 let waiting = [], ready = false;
 const fromArgs = (argv, cwd) => argv.slice(1).filter(a => !a.startsWith('-') && EXT.test(a)).slice(0, 20).map(a => path.resolve(cwd || process.cwd(), a));
 async function deliver(paths) {
   waiting.push(...paths); if (!ready || !win || !waiting.length) return;
-  const list = waiting.splice(0), out = [];
+  const list = waiting.splice(0), out = []; remember(list);
+  if (list.length === 1) { const m = await mateOf(list[0]); if (m) list.push(m); }
   for (const p of list) try { const st = await fs.promises.stat(p); if (st.isFile() && st.size <= MAX) out.push({ name: path.basename(p), data: new Uint8Array(await fs.promises.readFile(p)) }); } catch { /* pliku już nie ma */ }
   if (out.length && !win.isDestroyed()) win.webContents.send('files', out);
+}
+
+/* Biblioteka i ostatnio otwierane: strona zna tylko numer pliku, nigdy ścieżkę – odczytać może wyłącznie to, co wskazał użytkownik. */
+const files = new Map(); let nextId = 1;
+const give = (p) => { let id = [...files].find(([, q]) => q === p); id = id ? id[0] : nextId++; files.set(id, p); return { id, name: path.basename(p), dir: path.dirname(p) }; };
+const conf = n => path.join(app.getPath('userData'), n);
+const readConf = (n, d) => { try { return JSON.parse(fs.readFileSync(conf(n), 'utf8')); } catch { return d; } };
+const writeConf = (n, v) => { try { fs.writeFileSync(conf(n), JSON.stringify(v)); } catch { /* brak miejsca */ } };
+const recentList = () => { const l = readConf('recent.json', []); return Array.isArray(l) ? l.filter(p => typeof p === 'string') : []; };
+function remember(list) { writeConf('recent.json', [...new Set(list.concat(recentList()))].slice(0, 20)); }
+const DOC = /\.(pdf|png|jpe?g|webp|gif|bmp)$/i;
+async function scan(root) {
+  const out = [], q = [[root, 0]];
+  while (q.length && out.length < 100000) {
+    const [dir, d] = q.shift(); let l; try { l = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { continue; }
+    for (const e of l) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { if (d < 12 && !e.name.startsWith('.') && e.name !== '$RECYCLE.BIN') q.push([p, d + 1]); continue; }
+      if (!e.isFile() || !EXT.test(e.name)) continue;
+      try { const { size } = await fs.promises.stat(p), id = nextId++; files.set(id, p); out.push({ id, name: e.name, dir: path.relative(root, dir), size }); } catch { /* znikł w trakcie */ }
+    }
+  }
+  return out;
+}
+/* ten sam rdzeń nazwy co w bibliotece (shared/app.js) */
+const stem = n => n.toLowerCase().replace(/\.[^.]+$/, '').replace(/board\s*-?_?view|schematics?|schemat|schem|sch(?![a-z])|\bbrd\b|diagram/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
+async function mateOf(p) {
+  const doc = DOC.test(p), k = stem(path.basename(p)); if (!k) return null;
+  let l; try { l = await fs.promises.readdir(path.dirname(p)); } catch { return null; }
+  const m = l.find(n => EXT.test(n) && !/\.(zip|asc)$/i.test(n) && DOC.test(n) !== doc && stem(n) === k);
+  return m ? path.join(path.dirname(p), m) : null;
 }
 
 /* tytuł okna w języku systemu (14 języków, inaczej angielski) – strona i tak ustawia go po wybraniu języka */
@@ -42,6 +74,23 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (e, argv, cwd) => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } deliver(fromArgs(argv, cwd)); });
   ipcMain.on('ready', (e) => { if (!trusted(e)) return; ready = true; deliver([]); });
+
+  ipcMain.handle('read', async (e, id) => {
+    const p = trusted(e) && files.get(id); if (!p) return null;
+    try { const st = await fs.promises.stat(p); if (st.size > MAX) return null; const d = await fs.promises.readFile(p); remember([p]); return new Uint8Array(d); } catch { return null; }
+  });
+  ipcMain.handle('recent', (e) => (trusted(e) ? recentList().filter(p => fs.existsSync(p)).map(give) : []));
+  ipcMain.handle('opened', async (e, list) => {
+    if (!trusted(e) || !Array.isArray(list)) return null;
+    const l = list.filter(p => typeof p === 'string' && path.isAbsolute(p) && EXT.test(p)); remember(l);
+    const m = l.length === 1 ? await mateOf(l[0]) : null; return m ? give(m) : null;
+  });
+  ipcMain.handle('library', async (e, pick) => {
+    if (!trusted(e)) return null; let root = readConf('library.json', {}).root;
+    if (pick) { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] }); if (r.canceled) return null; root = r.filePaths[0]; writeConf('library.json', { root }); }
+    if (typeof root !== 'string' || !fs.existsSync(root)) return null;
+    return { name: path.basename(root) || root, files: await scan(root) };
+  });
 
   app.whenReady().then(() => {
     protocol.handle('app', (req) => {
