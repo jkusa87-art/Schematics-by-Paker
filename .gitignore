@@ -1,0 +1,14 @@
+node_modules/
+desktop/dist/
+desktop/app/
+desktop/installer/uninstall-files.nsh
+desktop/installer/*.exe
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties
+web/*
+!web/sw.js
+!web/manifest.webmanifest
+__pycache__/
