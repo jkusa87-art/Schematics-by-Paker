@@ -9,6 +9,8 @@
   const CODES = ["en", "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh"];
   const TAGLINE_KEY = "schemat i płyta w jednym oknie";
   const D = {
+    "Eksportuj paczkę": ["Export pack","Paket exportieren","Exporter un paquet","Exportar paquete","Esporta pacchetto","Exportar pacote","Pakket exporteren","Exportovat balíček","Exportovať balíček","Експортувати пакет","Экспортировать пакет","Paket dışa aktar","导出打包文件"],
+    "Zapisano paczkę": ["Pack saved","Paket gespeichert","Paquet enregistré","Paquete guardado","Pacchetto salvato","Pacote salvo","Pakket opgeslagen","Balíček uložen","Balíček uložený","Пакет збережено","Пакет сохранён","Paket kaydedildi","打包文件已保存"],
     "Kopiuj adres": ["Copy address","Adresse kopieren","Copier l’adresse","Copiar dirección","Copia indirizzo","Copiar endereço","Adres kopiëren","Kopírovat adresu","Kopírovať adresu","Копіювати адресу","Копировать адрес","Adresi kopyala","复制地址"],
     "Podziel się": ["Share","Teilen","Partager","Compartir","Condividi","Compartilhar","Delen","Sdílet","Zdieľať","Поділитися","Поделиться","Paylaş","分享"],
     "Repozytorium": ["Repository","Repository","Dépôt","Repositorio","Repository","Repositório","Repository","Repozitář","Repozitár","Репозиторій","Репозиторий","Depo","仓库"],

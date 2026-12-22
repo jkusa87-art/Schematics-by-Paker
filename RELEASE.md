@@ -1,3 +1,9 @@
+## Schematics by Paker 0.8.0
+
+- **Dzielenie się bez konta — paczka `.schem`.** Nowy przycisk „Eksportuj paczkę" zapisuje otwarty schemat razem z płytą do jednego pliku (zwykły ZIP). Taki plik wysyłasz komu chcesz — Telegramem, mailem, na pendrive — bez GitHuba i bez zakładania czegokolwiek. Druga osoba przeciąga paczkę na okno programu albo otwiera przez „Otwórz…" i para otwiera się od razu. Program i tak niczego nie hostuje — plik przekazują sobie ludzie wprost, jak każdy inny załącznik.
+- Jeśli nic nie jest otwarte, „Eksportuj paczkę" pozwala wskazać pliki do spakowania.
+- Nowe napisy w 14 językach.
+
 ## Schematics by Paker 0.7.1
 
 - **Łatwiejsze dzielenie się.** W oknie „Repozytoria" każdy wiersz ma teraz przycisk „Kopiuj adres" — jednym kliknięciem kopiujesz adres swojego repo, żeby podać go innym. Dodanie cudzego repo działa przez wklejenie pełnego adresu `https://github.com/...` albo `właściciel/nazwa`.

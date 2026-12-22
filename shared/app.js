@@ -32,13 +32,14 @@
     <button class="btn pri sm" id="bOpen">${T('Otwórz…')}</button>
     <button class="btn sm" id="bLib">${T('Biblioteka')}</button>
     <button class="btn sm" id="bFix" aria-pressed="false">${T('Naprawa')}</button>
+    <button class="btn sm" id="bPack">${T('Eksportuj paczkę')}</button>
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="seg" id="lay" hidden>
       <button data-l="doc">${T('Schemat')}</button><button data-l="split">${T('Obok siebie')}</button><button data-l="board">${T('Płyta')}</button>
     </div>
     <button class="btn sm" id="bSide">${T('Szukaj')}</button>
-    <input type="file" id="mIn" hidden accept=".csv,.txt"><input type="file" id="dIn" hidden webkitdirectory><input type="file" id="shIn" hidden multiple>
-    <input type="file" id="fIn" multiple hidden${android ? '' : ' accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.brd,.brd2,.bdv,.bvr,.bv,.asc,.cad,.gcd,.cst,.fz,.cae,.tvw,.pcb,.zip,.rar,.7z"'}>
+    <input type="file" id="mIn" hidden accept=".csv,.txt"><input type="file" id="dIn" hidden webkitdirectory><input type="file" id="shIn" hidden multiple><input type="file" id="pkIn" hidden multiple>
+    <input type="file" id="fIn" multiple hidden${android ? '' : ' accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.brd,.brd2,.bdv,.bvr,.bv,.asc,.cad,.gcd,.cst,.fz,.cae,.tvw,.pcb,.zip,.rar,.7z,.schem"'}>
   </div>
   <div id="err" class="err" role="alert" hidden></div>
   <div class="work" id="work">
@@ -543,12 +544,13 @@
     for (let fi = 0; fi < files.length; fi++) {
       const f = files[fi]; try {
         if (f.size > MAX_FILE) throw { code: 'big' }; const bytes = await f.bytes(), kind = B.detect(f.name, bytes), low = f.name.toLowerCase(); let d = null;
+        const rawCopy = (bytes.length <= 100 * 1024 * 1024 && kind !== 'zip' && kind !== 'archive' && kind !== 'asc') ? (kind === 'pdf' ? bytes.slice() : bytes) : null;
         if (kind === 'asc') { const k = /(format|pins|nails|parts|nets)\.asc$/.exec(low); asc[k ? k[1] + '.asc' : 'pins.asc'] = bytes; asc.name = asc.name || f.name; continue; }
         if (kind === 'zip' || kind === 'archive') { const l = (await (kind === 'zip' ? B.unzip(bytes) : unrar(f.name, bytes))).filter((x) => OPENS.test(x.name) && !/^\._/.test(x.name) && !/__MACOSX/.test(x.path)); if (!l.length) throw { code: 'unknown' }; const S = l.filter((x) => !/\.(zip|rar|7z)$/i.test(x.name)); if (S.length > 6) { lib = S.map((x) => ({ name: x.name, dir: x.path.slice(0, -x.name.length), size: x.size, bytes: x.bytes })); libFrom = f.name; openLib(true); } else files.push(...S); continue; }
         if (kind === 'pdf') d = await openPdf(f.name, bytes);
         else if (kind === 'image') { const bmp = await createImageBitmap(new Blob([bytes])); d = { kind: 'image', name: f.name, pages: [{ x: 0, y: 0, w: bmp.width, h: bmp.height, lo: bmp, lines: [] }], view: { s: 1, ox: 0, oy: 0 }, fresh: true }; }
         else { const b = await openBoard(f.name, bytes); if (b) d = mkBoard(f.name, b); }
-        if (!d) continue; d.id = uid++; docs.push(d); if (d.kind === 'board') lastB = d; else lastD = d;
+        if (!d) continue; if (rawCopy) { d.raw = rawCopy; d.fname = f.name; } d.id = uid++; docs.push(d); if (d.kind === 'board') lastB = d; else lastD = d;
       } catch (e) { errs.push(why(e, f.name)); }
     }
     if (asc.name) try { const d = mkBoard(/^(format|pins|nails)\.asc$/i.test(asc.name) ? 'ASC' : asc.name, B.parseAscSet(asc)); d.id = uid++; docs.push(d); lastB = d; } catch (e) { errs.push(why(e, asc.name)); }
@@ -589,6 +591,24 @@
     const repo = v[0].trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$|\/+$/g, ''); if (repo) { if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast(T('Wpisz nazwę w postaci właściciel/nazwa.')); return; } const i = l.findIndex((g) => g.repo.toLowerCase() === repo.toLowerCase()), g = { repo, token: v[1].trim() }; if (i < 0) l.push(g); else l[i] = g; } await secret.set(l); setSrc(1);
   }
   function b64(u) { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+  /* paczka „.schem": zwykły ZIP bez kompresji (store) z parą schemat+płyta w środku; program i tak otwiera go po zawartości */
+  function crc32(u) { let c = ~0; for (let i = 0; i < u.length; i++) { c ^= u[i]; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return (~c) >>> 0; }
+  function zipStore(entries) {
+    const enc = new TextEncoder(), u16 = (n) => [n & 255, (n >> 8) & 255], u32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+    const parts = [], central = []; let off = 0;
+    for (const e of entries) {
+      const nm = enc.encode(e.name), sz = e.bytes.length, crc = crc32(e.bytes);
+      const lh = Uint8Array.from([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0)]);
+      parts.push(lh, nm, e.bytes);
+      central.push(Uint8Array.from([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
+      off += lh.length + nm.length + sz;
+    }
+    let cLen = 0; for (const c of central) cLen += c.length;
+    const eocd = Uint8Array.from([0x50, 0x4b, 5, 6, ...u16(0), ...u16(0), ...u16(entries.length), ...u16(entries.length), ...u32(cLen), ...u32(off), ...u16(0)]);
+    const all = parts.concat(central, [eocd]); let total = 0; for (const a of all) total += a.length;
+    const out = new Uint8Array(total); let p = 0; for (const a of all) { out.set(a, p); p += a.length; } return out;
+  }
+  const saveBytes = (name, bytes) => { if (android) { window.PakerAndroid.saveFile(b64(bytes), name, 'application/octet-stream'); return; } const u = document.createElement('a'); u.href = URL.createObjectURL(new Blob([bytes])); u.download = name; document.body.appendChild(u); u.click(); u.remove(); setTimeout(() => URL.revokeObjectURL(u.href), 4000); };
   async function ghApi(url, g, body, method) {
     const h = auth(g.token, 'application/vnd.github+json'); if (body) h['Content-Type'] = 'application/json';
     let r; try { r = await fetch(url, { method: method || (body ? 'POST' : 'GET'), headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', referrerPolicy: 'no-referrer' }); } catch (e) { throw { status: 0 }; }
@@ -654,6 +674,11 @@
 
   $('#bOpen').onclick = $('#sOpen').onclick = () => $('#fIn').click();
   $('#fIn').onchange = (e) => { const l = [...e.target.files]; e.target.value = ''; openPicked(l); };
+  const packStem = () => { const n = (doc.doc && (doc.doc.fname || doc.doc.name)) || (brd.doc && (brd.doc.fname || brd.doc.name)) || 'schemat'; return n.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} _.-]+/gu, '').trim() || 'schemat'; };
+  const packSave = (items, stem) => { if (!items.length) { toast(T('Można wysłać tylko schematy i płyty.')); return; } saveBytes((stem || 'schemat') + '.schem', zipStore(items)); toast(T('Zapisano paczkę')); };
+  function exportPack() { const items = [], seen = new Set(); for (const d of [doc.doc, brd.doc]) if (d && d.raw && d.fname && !seen.has(d.fname)) { seen.add(d.fname); items.push({ name: d.fname, bytes: d.raw }); } if (items.length) packSave(items, packStem()); else { $('#pkIn').value = ''; $('#pkIn').click(); } }
+  $('#bPack').onclick = exportPack;
+  $('#pkIn').onchange = async (e) => { const l = [...e.target.files].filter((f) => OPENS.test(f.name)); e.target.value = ''; if (!l.length) { if (e.target.files.length) toast(T('Można wysłać tylko schematy i płyty.')); return; } const items = []; for (const f of l) items.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }); packSave(items, (items.find((x) => isDoc(x.name)) || items[0]).name.replace(/\.[^.]+$/, '')); };
   /* na komputerze program dobiera drugi plik z pary (płyta ↔ schemat) leżący w tym samym folderze */
   async function openPicked(l) { if (!l.length) return; const f = wrap(l); if (desktop) { const mate = await window.paker.opened(l); if (mate && !docs.some((d) => d.name === mate.name)) f.push(...fromDesk([mate])); } addFiles(f); }
   $('#sDemo').onclick = () => addFiles(['sample-schematic.pdf', 'sample-board.brd'].map((n) => ({ name: n, size: 0, bytes: async () => new Uint8Array(await (await fetch(n)).arrayBuffer()) })));
@@ -691,7 +716,7 @@
     const out = []; for (const r of rs) out.push(...[...all].filter(([k]) => r.test(k) || r.test(leaf(k))).sort((x, y) => y[1] - x[1]).slice(0, Math.max(3, Math.floor(9 / rs.length))).map((x) => x[0])); return [...new Set(out)];
   }
   const copyText = async (s) => { try { if (android) window.PakerAndroid.copyText(s); else await navigator.clipboard.writeText(s); toast(T('Skopiowano')); } catch (e) { /* brak zgody na schowek */ } };
-  const fix = window.PakerHelp({ LANG, T, esc, store, toast, el: $('#help'), copy: copyText, find: findNets, key: () => (brd.doc || doc.doc || {}).name, winkey: desktop && window.paker.winkey, save: (name, bytes) => { if (android) { let s = ''; for (const c of bytes) s += String.fromCharCode(c); window.PakerAndroid.saveFile(btoa(s), name, 'application/octet-stream'); return; } const u = document.createElement('a'); u.href = URL.createObjectURL(new Blob([bytes])); u.download = name; document.body.appendChild(u); u.click(); u.remove(); setTimeout(() => URL.revokeObjectURL(u.href), 4000); }, close: () => openFix(false), select: (k) => { if (matchMedia('(max-width:760px)').matches) openFix(false); select(k, { from: 'list', as: 'net' }); } });
+  const fix = window.PakerHelp({ LANG, T, esc, store, toast, el: $('#help'), copy: copyText, find: findNets, key: () => (brd.doc || doc.doc || {}).name, winkey: desktop && window.paker.winkey, save: saveBytes, close: () => openFix(false), select: (k) => { if (matchMedia('(max-width:760px)').matches) openFix(false); select(k, { from: 'list', as: 'net' }); } });
   function openFix(on) { $('#help').hidden = !on; $('#bFix').setAttribute('aria-pressed', on); document.body.classList.toggle('fixing', on); if (on) { openLib(false); fix.render(); } }
   $('#bFix').onclick = () => openFix($('#help').hidden);
   setLayout('doc'); showSearch(false);
