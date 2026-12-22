@@ -1,3 +1,10 @@
+## Schematics by Paker 0.9.0
+
+- **Biblioteka z dowolnego publicznego linku.** Nowe źródło „Linki" obok „Komputer" i „GitHub". Wklejasz adres i program czyta schematy wprost z sieci — bez kopiowania u nas. Może to być bezpośredni link do pliku albo link do `index.json` ze spisem (wtedy masz całą przeglądalną bibliotekę spod jednego adresu). Linki „do udostępniania" z Dysku Google, Dropbox i GitHuba są automatycznie zamieniane na bezpośrednie.
+- **Do oglądania zero kont** — każdy trzyma swoje u siebie (Dysk Google, Dropbox, własna strona), a inni tylko czytają.
+- Na komputerze pobieranie idzie przez główny proces aplikacji, więc działają też hosty blokujące CORS (m.in. publiczne pliki Dysku Google). W przeglądarce działają hosty z CORS (np. GitHub).
+- Nowe napisy w 14 językach.
+
 ## Schematics by Paker 0.8.0
 
 - **Dzielenie się bez konta — paczka `.schem`.** Nowy przycisk „Eksportuj paczkę" zapisuje otwarty schemat razem z płytą do jednego pliku (zwykły ZIP). Taki plik wysyłasz komu chcesz — Telegramem, mailem, na pendrive — bez GitHuba i bez zakładania czegokolwiek. Druga osoba przeciąga paczkę na okno programu albo otwiera przez „Otwórz…" i para otwiera się od razu. Program i tak niczego nie hostuje — plik przekazują sobie ludzie wprost, jak każdy inny załącznik.

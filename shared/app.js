@@ -63,7 +63,7 @@
         <div class="stage"><canvas tabindex="0" role="img" aria-label="${T('Płyta')}"></canvas><div class="hud"></div></div>
       </section>
       <section class="lib" id="lib" hidden aria-label="${T('Biblioteka')}">
-        <div class="lh"><div class="seg" id="lSrc"><button data-g="0">${T('Komputer')}</button><button data-g="1">GitHub</button></div><input type="search" id="lq" placeholder="${T('Model, numer płyty lub nazwa pliku')}" aria-label="${T('Szukaj w bibliotece')}" autocomplete="off" spellcheck="false"><button class="btn sm" id="lPick">${T('Wybierz folder')}</button><button class="btn sm" id="lRepo">${T('Repozytoria')}</button><button class="btn sm" id="lShare" hidden>${T('Podziel się')}</button><button class="btn sm" id="lX">${T('Zamknij')}</button></div>
+        <div class="lh"><div class="seg" id="lSrc"><button data-g="0">${T('Komputer')}</button><button data-g="1">GitHub</button><button data-g="2">${T('Linki')}</button></div><input type="search" id="lq" placeholder="${T('Model, numer płyty lub nazwa pliku')}" aria-label="${T('Szukaj w bibliotece')}" autocomplete="off" spellcheck="false"><button class="btn sm" id="lPick">${T('Wybierz folder')}</button><button class="btn sm" id="lRepo">${T('Repozytoria')}</button><button class="btn sm" id="lShare" hidden>${T('Podziel się')}</button><button class="btn sm" id="lLink" hidden>${T('Dodaj link')}</button><button class="btn sm" id="lX">${T('Zamknij')}</button></div>
         <div id="lr" class="lr"></div>
       </section>
       <div class="start" id="start">
@@ -639,7 +639,41 @@
     try { await ghUpload(g, files, v[1]); toast(T('Wysłano do {r}', { r: g.repo })); if (src === 1) openGit(); }
     catch (e) { toast(e.status === 401 || e.status === 403 ? T('Token nie ma prawa zapisu do tego repozytorium.') : e.status === 404 ? T('Nie ma takiego repozytorium albo token nie ma do niego dostępu.') : e.status === 409 || e.status === 422 ? T('GitHub odrzucił wysyłkę. Spróbuj ponownie.') : T('Nie udało się wysłać na GitHub.')); }
   }
-  function setSrc(n) { if (src === 0 && n === 1) disk = [lib, libFrom]; src = n; for (const b of $('#lSrc').children) { b.classList.toggle('on', +b.dataset.g === n); b.setAttribute('aria-pressed', +b.dataset.g === n); } $('#lPick').hidden = n === 1; $('#lRepo').hidden = n !== 1; $('#lShare').hidden = n !== 1; showErr([]); if (n) openGit(); else { [lib, libFrom] = disk || [null, '']; groups = null; renderLib(); } }
+  /* ====================== biblioteka: dowolny publiczny link ====================== */
+  const links = { get: async () => { try { return JSON.parse(localStorage.getItem('paker-schematics-links') || '[]'); } catch (e) { return []; } }, set: async (v) => { try { localStorage.setItem('paker-schematics-links', JSON.stringify(v)); } catch (e) { /* prywatny tryb przeglądarki */ } } };
+  /* zamiana „linku do udostępniania" na bezpośredni plik */
+  function toDirect(u) {
+    try { const x = new URL(u);
+      if (/(^|\.)drive\.google\.com$/.test(x.hostname)) { const m = x.pathname.match(/\/file\/d\/([^/]+)/); const id = (m && m[1]) || x.searchParams.get('id'); if (id) return 'https://drive.google.com/uc?export=download&id=' + id; }
+      if (/(^|\.)docs\.google\.com$/.test(x.hostname)) { const m = x.pathname.match(/\/d\/([^/]+)/); const id = (m && m[1]) || x.searchParams.get('id'); if (id) return 'https://drive.google.com/uc?export=download&id=' + id; }
+      if (/(^|\.)dropbox\.com$/.test(x.hostname)) { x.searchParams.set('dl', '1'); return x.href; }
+      if (x.hostname === 'github.com') { const m = x.pathname.match(/^\/([^/]+)\/([^/]+)\/blob\/(.+)$/); if (m) return 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + m[3]; }
+      return u;
+    } catch (e) { return u; }
+  }
+  const urlName = (u) => { try { const p = new URL(u).pathname.replace(/\/+$/, ''), n = decodeURIComponent(p.slice(p.lastIndexOf('/') + 1)); return /\.[a-z0-9]+$/i.test(n) ? n : ''; } catch (e) { return ''; } };
+  const urlHost = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'link'; } };
+  /* na komputerze pobiera główny proces (bez CORS), w przeglądarce/Androidzie zwykły fetch */
+  async function fetchUrl(u) { if (desktop && window.paker.net) { const r = await window.paker.net(u); if (!r || r.status !== 200 || !r.bytes) throw { code: 'net', status: r && r.status }; return r.bytes instanceof Uint8Array ? r.bytes : new Uint8Array(r.bytes); } return pull(u); }
+  async function openLinks() {
+    const list = await links.get(), out = [], bad = []; lib = []; libFrom = T('Linki'); groups = null; $('#lr').innerHTML = `<p class="note">${T('Pobieram listę…')}</p>`;
+    for (const it of list) { const url = it.url; try {
+      const bytes = await fetchUrl(url), isJson = /\.json($|[?#])/i.test(url) || bytes[0] === 0x7b; let man = null;
+      if (isJson) try { man = JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { man = null; }
+      if (man && Array.isArray(man.files)) { for (const f of man.files) { const raw = f && (f.path || f.url); if (typeof raw !== 'string') continue; const fu = /^https?:/i.test(raw) ? toDirect(raw) : new URL(raw, url).href, nm = urlName(fu) || raw.split('/').pop(); if (!OPENS.test(nm)) continue; out.push({ name: nm, dir: man.title || urlHost(url), size: 0, bytes: () => fetchUrl(fu) }); } }
+      else { const nm = urlName(url); if (!nm || !OPENS.test(nm)) { bad.push(urlHost(url) + ': ' + T('Pod tym adresem nie ma schematu ani płyty.')); continue; } out.push({ name: nm, dir: urlHost(url), size: bytes.length, bytes: async () => bytes }); }
+    } catch (e) { bad.push(urlHost(url) + ': ' + (e.status === 404 ? T('Nie ma takiego pliku pod tym adresem.') : T('Nie udało się pobrać spod adresu: {u}', { u: urlHost(url) }))); } }
+    if (src !== 2) return; lib = out; groups = null; showErr(bad); renderLib();
+  }
+  async function linkDlg() {
+    const l = await links.get(), f = document.createElement('div'); f.tabIndex = -1; f.className = 'rp';
+    const draw = () => { f.innerHTML = l.map((g, i) => `<div class="rr"><b>${esc(g.url)}</b><button type="button" class="lk" data-i="${i}">${T('Usuń')}</button></div>`).join('') + `<label>${T('Adres pliku lub index.json')}<input id="kU" autocomplete="off" spellcheck="false" placeholder="https://…/index.json"></label><p class="note">${T('Program pokaże schematy i płyty spod tych adresów. Podaj bezpośredni link do pliku albo do index.json ze spisem. Publiczne linki Dysku Google i Dropbox działają najlepiej w aplikacji na komputer.')}</p>`; };
+    draw(); f.onclick = (e) => { if (e.target.dataset.i) { l.splice(+e.target.dataset.i, 1); draw(); } };
+    Object.defineProperty(f, 'value', { get: () => $('#kU', f).value });
+    const v = await ask(T('Publiczne linki'), T('Dodaj adresy, spod których program ma czytać schematy. Pliki nie są kopiowane — czytane są wprost z sieci.'), f); if (v == null) return;
+    const raw = (v || '').trim(); if (raw) { if (!/^https?:\/\//i.test(raw)) { toast(T('To nie jest poprawny adres.')); return; } const url = toDirect(raw); if (!l.some((g) => g.url === url)) l.push({ url }); } await links.set(l); setSrc(2);
+  }
+  function setSrc(n) { if (src === 0 && n !== 0) disk = [lib, libFrom]; src = n; for (const b of $('#lSrc').children) { b.classList.toggle('on', +b.dataset.g === n); b.setAttribute('aria-pressed', +b.dataset.g === n); } $('#lPick').hidden = n !== 0; $('#lRepo').hidden = n !== 1; $('#lShare').hidden = n !== 1; $('#lLink').hidden = n !== 2; showErr([]); if (n === 1) openGit(); else if (n === 2) openLinks(); else { [lib, libFrom] = disk || [null, '']; groups = null; renderLib(); } }
   /* wspólny rdzeń nazwy: „NM-B601 boardview.brd” i „NM-B601_Schematic.pdf” to para */
   const stem = (n) => n.toLowerCase().replace(/\.[^.]+$/, '').replace(/board\s*-?_?view|schematics?|schemat|schem|sch(?![a-z])|\bbrd\b|diagram/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
   function group() {
@@ -659,7 +693,7 @@
   const fromDesk = (l) => l.map((f) => ({ name: f.name, dir: f.dir, size: f.size, bytes: async () => { const x = await window.paker.read(f.id); if (!x) throw { code: 'gone' }; return new Uint8Array(x); } }));
   const setDesk = (o) => { if (!o || src) return; lib = fromDesk(o.files); libFrom = o.name; groups = null; if (!$('#lib').hidden) renderLib(); };
   $('#bLib').onclick = async () => { const on = $('#lib').hidden; openLib(on); if (on && !lib && !src && desktop) setDesk(await window.paker.library(false)); };
-  $('#lSrc').onclick = (e) => { const g = e.target.dataset.g; if (g != null && +g !== src) setSrc(+g); }; $('#lRepo').onclick = repoDlg; setSrc(0);
+  $('#lSrc').onclick = (e) => { const g = e.target.dataset.g; if (g != null && +g !== src) setSrc(+g); }; $('#lRepo').onclick = repoDlg; $('#lLink').onclick = linkDlg; setSrc(0);
   $('#lX').onclick = () => openLib(false); let lT = 0; $('#lq').oninput = () => { clearTimeout(lT); lT = setTimeout(renderLib, 90); };
   $('#lPick').onclick = async () => { if (desktop) setDesk(await window.paker.library(true)); else $('#dIn').click(); };
   $('#lShare').onclick = () => { $('#shIn').value = ''; $('#shIn').click(); };

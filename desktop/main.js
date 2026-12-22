@@ -98,6 +98,11 @@ else {
     if (!trusted(e) || process.platform !== 'win32') { done(''); return; }
     execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance -ClassName SoftwareLicensingService).OA3xOriginalProductKey'], { windowsHide: true, timeout: 30000 }, (err, out) => { const m = /[A-Z0-9]{5}(-[A-Z0-9]{5}){4}/.exec(String(out || '')); done(m ? m[0] : ''); });
   }));
+  /* pobieranie z publicznego adresu w głównym procesie — bez ograniczeń CORS przeglądarki (tylko https, z limitem rozmiaru) */
+  ipcMain.handle('net', async (e, url) => {
+    if (!trusted(e) || typeof url !== 'string' || !/^https:\/\//i.test(url)) return { status: 0 };
+    try { const r = await net.fetch(url, { redirect: 'follow' }); if (!r.ok) return { status: r.status }; const ab = await r.arrayBuffer(); if (ab.byteLength > MAX) return { status: 413 }; return { status: 200, bytes: new Uint8Array(ab) }; } catch { return { status: 0 }; }
+  });
   ipcMain.handle('library', async (e, pick) => {
     if (!trusted(e)) return null; let root = readConf('library.json', {}).root;
     if (pick) { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] }); if (r.canceled) return null; root = r.filePaths[0]; writeConf('library.json', { root }); }
