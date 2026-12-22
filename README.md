@@ -22,7 +22,7 @@ Pliki spakowane w ZIP, RAR i 7z otwierają się bez rozpakowywania. Format jest 
 - **Naprawa:** objawy krok po kroku (co zmierzyć, jaki wynik jest prawidłowy, co oznacza zły), z nazwami sieci z otwartego schematu lub płyty do kliknięcia. Do tego obliczenia, ściąga ze złączami i sprawdzanie wsadu BIOS: porównanie dwóch odczytów, model, klucz Windows, adres MAC i obszary. Treść po polsku i angielsku.
 - **Rozpoznanie układu:** po kliknięciu kości program podaje jej prawdopodobną rolę (ładowarka, przetwornica 3/5 V, VRM procesora, KBC, mostek…) z sieci dookoła, a w zakładce „Układ” podpowiada po oznaczeniu wpisanym z kości.
 - **Znaczenie nazwy sieci:** przy +3VALW, SUSP# czy RSMRST# program podaje napięcie i stan, w którym powinno być obecne.
-- **Biblioteka:** wskazujesz folder albo repozytorium na GitHubie (także prywatne, z tokenem tylko do odczytu). Program przeszukuje podfoldery i łączy schemat z płytą po nazwie. Pliki z GitHuba są czytane do pamięci i nie są zapisywane na dysku. Wbudowany katalog zawiera tylko projekty na otwartych licencjach.
+- **Biblioteka:** wskazujesz folder albo repozytorium na GitHubie (także prywatne, z tokenem tylko do odczytu). Program przeszukuje podfoldery i łączy schemat z płytą po nazwie. Repo przygotujesz skryptem tools/build-index.js — zrobi index.json i README.md z tabelą pokrycia. Pliki z GitHuba są czytane do pamięci i nie są zapisywane na dysku. Wbudowany katalog zawiera tylko projekty na otwartych licencjach.
 - **Sieć w skrócie:** układy, kondensatory do masy i elementy, przez które sieć prowadzi dalej.
 - **Obie strony płyty naraz**, lista zasilań, notatki, ciemny schemat, 14 języków.
 

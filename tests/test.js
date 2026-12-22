@@ -117,6 +117,7 @@ const ascFmt = () => [...Array(8).fill('nagłówek'), ...OUT.map((p) => p.map(in
   const im = new Uint8Array(8 << 20).fill(255), dv = new DataView(im.buffer), KEYW = 'BCDFG-HJKMP-QRTVW-XY234-6789B'; dv.setUint32(16, 0x0ff0a55a, true); dv.setUint32(20, 0x00040003, true); dv.setUint32(64, 0, true); dv.setUint32(68, 0x07ff0200, true); dv.setUint32(76, 0x00020001, true); im.set([0, 27, 33, 1, 2, 3], 4096); im.set(Buffer.from(KEYW), 0x300038); im.set(Buffer.from('_FVH'), 0x400028);
   const bi = R.bios(im); assert.deepStrictEqual(bi.keys, [KEYW]); assert.strictEqual(bi.mac, '00:1B:21:01:02:03'); assert.strictEqual(bi.fv, 1); assert.ok(bi.pow2); assert.deepStrictEqual(bi.regions.map((g) => g.n), ['Descriptor', 'BIOS', 'GbE']); assert.strictEqual(R.bios(new Uint8Array(65536).fill(255)).blank, 'FF');
   const i2 = im.slice(); i2[9] = 1; assert.deepStrictEqual(R.diff(im, i2), { n: 1, first: 9 }); assert.strictEqual(R.bios(new TextEncoder().encode('123456789')).crc, 'CBF43926');
+  assert.ok(fs.existsSync(path.join(__dirname, '../tools/build-index.js')));
   const ID = require('../shared/idchip.js'); const mk = (nets) => ({ pins: nets.map((net, i) => ({ num: i + 1, net })) });
   assert.strictEqual(ID.role(mk(['B+', 'BATT', 'ACN', 'ACP', 'BQSRN', 'BQSRP', 'ACDRV', 'VIN', 'CSOUT', 'ACIN']), {}).id, 'charger');
   assert.strictEqual(ID.role(mk(['+3VALW', '+5VALW', 'EN1', 'EN2', 'VREG3', 'VREG5', 'LX1', 'LX2']), {}).id, 'main35');
