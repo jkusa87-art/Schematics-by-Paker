@@ -1,7 +1,7 @@
 /* Schematics by Paker — schemat (PDF) i płyta (boardview) obok siebie. Komputer, Android, strona. */
 (function () {
   'use strict';
-  const B = window.PakerBoard, I = window.PakerI18n;
+  const B = window.PakerBoard, RP = window.PakerRepair, I = window.PakerI18n;
   const desktop = !!window.paker, android = !!window.PakerAndroid;
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -31,16 +31,18 @@
   <div class="tools">
     <button class="btn pri sm" id="bOpen">${T('Otwórz…')}</button>
     <button class="btn sm" id="bLib">${T('Biblioteka')}</button>
+    <button class="btn sm" id="bFix" aria-pressed="false">${T('Naprawa')}</button>
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="seg" id="lay" hidden>
       <button data-l="doc">${T('Schemat')}</button><button data-l="split">${T('Obok siebie')}</button><button data-l="board">${T('Płyta')}</button>
     </div>
     <button class="btn sm" id="bSide">${T('Szukaj')}</button>
     <input type="file" id="mIn" hidden accept=".csv,.txt"><input type="file" id="dIn" hidden webkitdirectory>
-    <input type="file" id="fIn" multiple hidden${android ? '' : ' accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.brd,.brd2,.bdv,.bvr,.bv,.asc,.cad,.gcd,.cst,.fz,.cae,.tvw,.pcb,.zip"'}>
+    <input type="file" id="fIn" multiple hidden${android ? '' : ' accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.brd,.brd2,.bdv,.bvr,.bv,.asc,.cad,.gcd,.cst,.fz,.cae,.tvw,.pcb,.zip,.rar,.7z"'}>
   </div>
   <div id="err" class="err" role="alert" hidden></div>
   <div class="work" id="work">
+    <aside class="side help" id="help" hidden aria-label="${T('Naprawa')}"></aside>
     <div class="panes" id="panes">
       <section class="pane" id="pDoc" aria-label="${T('Schemat')}">
         <div class="pbar">
@@ -60,14 +62,14 @@
         <div class="stage"><canvas tabindex="0" role="img" aria-label="${T('Płyta')}"></canvas><div class="hud"></div></div>
       </section>
       <section class="lib" id="lib" hidden aria-label="${T('Biblioteka')}">
-        <div class="lh"><input type="search" id="lq" placeholder="${T('Model, numer płyty lub nazwa pliku')}" aria-label="${T('Szukaj w bibliotece')}" autocomplete="off" spellcheck="false"><button class="btn sm" id="lPick">${T('Wybierz folder')}</button><button class="btn sm" id="lX">${T('Zamknij')}</button></div>
+        <div class="lh"><div class="seg" id="lSrc"><button data-g="0">${T('Komputer')}</button><button data-g="1">GitHub</button></div><input type="search" id="lq" placeholder="${T('Model, numer płyty lub nazwa pliku')}" aria-label="${T('Szukaj w bibliotece')}" autocomplete="off" spellcheck="false"><button class="btn sm" id="lPick">${T('Wybierz folder')}</button><button class="btn sm" id="lRepo">${T('Repozytoria')}</button><button class="btn sm" id="lX">${T('Zamknij')}</button></div>
         <div id="lr" class="lr"></div>
       </section>
       <div class="start" id="start">
         <h2>${T('Otwórz schemat i płytę')}</h2>
         <p>${T('Przeciągnij pliki tutaj albo wybierz je przyciskiem. Schemat i płyta otwarte razem są ze sobą połączone: kliknij element na jednym, a program pokaże go na drugim.')}</p>
         <div class="row"><button class="btn pri" id="sOpen">${T('Wybierz pliki')}</button><button class="btn" id="sDemo">${T('Zobacz przykład')}</button></div>
-        <dl><dt>${T('Schematy i datasheety')}</dt><dd>PDF, PNG, JPG, WebP</dd><dt>${T('Płyty (boardview)')}</dt><dd>BRD, BDV, BVR, CAD, ASC, CST, FZ, TVW, XZZ</dd><dt>${T('Archiwa')}</dt><dd>ZIP</dd></dl>
+        <dl><dt>${T('Schematy i datasheety')}</dt><dd>PDF, PNG, JPG, WebP</dd><dt>${T('Płyty (boardview)')}</dt><dd>BRD, BDV, BVR, CAD, ASC, CST, FZ, TVW, XZZ</dd><dt>${T('Archiwa')}</dt><dd>ZIP, RAR, 7z</dd></dl>
         <div id="recent"></div>
       </div>
     </div>
@@ -157,6 +159,14 @@
   const mctx = document.createElement('canvas').getContext('2d'); mctx.font = '100px sans-serif';
   const GAP = 14;
 
+  /* Część schematów ma czcionki bez tablicy znaków: litery są przesunięte o 29 (numer kształtu zamiast znaku). Poznajemy je po znakach sterujących w tekście. */
+  function unshift(d, items) {
+    const n = new Map(); d.shift = d.shift || new Set();
+    for (const it of items) { if (!it.str || d.shift.has(it.fontName)) continue; const c = n.get(it.fontName) || [0, 0]; for (let i = 0; i < it.str.length; i++) { const x = it.str.charCodeAt(i); c[1]++; if (x < 32 && x > 2 && x !== 9 && x !== 10 && x !== 13) c[0]++; } n.set(it.fontName, c); }
+    for (const [f, c] of n) if (c[0] > 2 && c[0] > c[1] * 0.04) d.shift.add(f);
+    if (d.shift.size) for (const it of items) if (it.str && d.shift.has(it.fontName)) it.str = it.str.replace(/[\x03-\x61]/g, (x) => String.fromCharCode(x.charCodeAt(0) + 29));
+    return items;
+  }
   /* łączy kawałki tekstu PDF w wiersze (wiele schematów zapisuje każdy znak osobno) */
   function linesFrom(items, m) {
     const out = []; let cur = null;
@@ -275,10 +285,10 @@
         if (Math.abs(p.w - vp.width) > 0.5 || Math.abs(p.h - vp.height) > 0.5) {
           const act = doc.doc === d, a = act ? doc.page() : 0, oy = d.pages[a].y, ox = d.pages[a].x; p.w = vp.width; p.h = vp.height; layoutPages(d); if (act) { d.view.oy -= (d.pages[a].y - oy) * d.view.s; d.view.ox -= (d.pages[a].x - ox) * d.view.s; d.hi = []; if (d.fresh) doc.fit(0); else { doc.moved(); doc.redraw(); } }
         }
-        const tc = await page.getTextContent({ disableNormalization: true }); if (d.run !== run) return; p.lines = linesFrom(tc.items, vp.transform); for (const l of p.lines) d.chars += l.s.length;
+        const tc = await page.getTextContent({ disableNormalization: true }); if (d.run !== run) return; p.lines = linesFrom(unshift(d, tc.items), vp.transform); for (const l of p.lines) d.chars += l.s.length;
         if (i > 12) page.cleanup();
       } catch (e) { d.pages[i].lines = d.pages[i].lines || []; }
-      d.done = i + 1; if (i % 8 === 7 || i === d.pages.length - 1) { onIndexed(d); await new Promise((r) => setTimeout(r, 0)); }
+      d.done = i + 1; if (i % 8 === 7 || i === d.pages.length - 1) { onIndexed(d); if (doc.doc === d) fix.refresh(); await new Promise((r) => setTimeout(r, 0)); }
     }
   }
   let idxT = 0;
@@ -461,6 +471,7 @@
     }
     const { part, net, pin } = sel, d = doc.doc, side = (s) => (s === B.TOP ? T('Góra') : s === B.BOTTOM ? T('Dół') : T('Obie strony')); let x = `<div class="sh"><b>${esc(sel.name)}</b>${btn('iCopy', T('Kopiuj'), IC.copy)}</div>`;
     if (part) x += `<p class="meta">${T('Element')} · ${side(part.side)}${part.info ? ' · ' + esc(part.info) : ''}</p>`; else if (net) x += `<p class="meta">${T('Sieć')} · ${T('Nóżki: {n}', { n: net.pins.length })}${net.nails.length ? ' · ' + T('Punkty pomiarowe: {n}', { n: net.nails.length }) : ''}</p>`; else if (brd.doc) x += `<p class="meta">${T('Nie ma tego na płycie.')}</p>`;
+    if (!part) { const m = RP.explain(sel.name); if (m) x += `<p class="mean">${esc(m.t ? m.t[LANG === 'pl' ? 0 : 1] : [m.v ? String(m.v).replace('.', LANG === 'en' || LANG === 'zh' ? '.' : ',') + ' V' : '', { main: T('Główna gałąź zasilania'), rtc: 'RTC', s5: T('Zawsze obecne (S5)'), s3: T('Także w uśpieniu (S3)'), s0: T('Tylko po włączeniu (S0)') }[m.s] || ''].filter(Boolean).join(' · '))}</p>`; }
     if (d && d.kind === 'pdf') x += `<div class="hits"><span>${hits.length ? T('W schemacie: {n}', { n: (hit >= 0 ? hit + 1 + ' / ' : '') + hits.length }) + (hit >= 0 ? ` <small>${T('Strona')} ${hits[hit].p + 1}</small>` : '') : d.done < d.pages.length ? T('Czytam strony: {a} z {b}', { a: d.done, b: d.pages.length }) : d.chars ? T('Nie ma tego w schemacie.') : T('Ten schemat to skan bez tekstu, więc nie da się w nim szukać.')}</span>${hits.length ? btn('hP', T('Poprzednie'), IC.prev) + btn('hN', T('Następne'), IC.next) : ''}</div>`;
     const dev = part ? part.info.split(' · ')[0] : !net && /[A-Z]/i.test(sel.name) && /\d/.test(sel.name) && sel.name.length > 4 ? sel.name : ''; if (dev) x += `<button class="btn sm" id="iDs">${T('Szukaj datasheetu w internecie')}</button>`;
     if (net && brd.doc && net.pins.length < 600) { const q = around(net); if (q.next.length) x += `<div class="ar"><span>${T('Dalej przez')}</span>${q.next.slice(0, 12).map((e) => `<button class="lk" data-go="${esc(e.p.name)}" data-as="part">${esc(e.p.name)}</button> → <button class="lk" data-go="${esc(e.net)}" data-as="net">${esc(e.net)}</button>`).join('<br>')}</div>`; if (q.ics.length) x += `<div class="ar"><span>${T('Układy')}</span>${q.ics.slice(0, 16).map((p) => `<button class="lk" data-go="${esc(p.name)}" data-as="part">${esc(p.name)}</button>`).join(' ')}</div>`; if (q.caps) x += `<div class="ar"><span>${T('Kondensatory do masy: {n}', { n: q.caps })}</span></div>`; }
@@ -508,7 +519,7 @@
   function activate(d, show) { const M = d.mate; if (M && docs.includes(M)) { const q = M.kind === 'board' ? brd : doc; if (q.doc !== M) { q.doc = M; sel = null; hits = []; hit = -1; q.resize(); q.redraw(); } } const p = d.kind === 'board' ? brd : doc; if (p.doc !== d) { p.doc = d; sel = null; hits = []; hit = -1; } if (show) setLayout(layout === 'split' && doc.doc && brd.doc ? 'split' : d.kind === 'board' ? 'board' : 'doc'); renderTabs(); syncSide(); $('#dInv').setAttribute('aria-pressed', prefs.invert); p.resize(); p.redraw(); renderInfo(); if (!$('#res').hidden) search(); }
   function closeDoc(d) { const i = docs.indexOf(d); if (i < 0) return; docs.splice(i, 1); d.closed = true; d.run = -1; if (d.hiTask) d.hiTask.cancel(); if (d.task) d.task.destroy(); const p = d.kind === 'board' ? brd : doc; if (p.doc === d) { p.doc = null; sel = null; hits = []; hit = -1; const n = docs.filter((o) => (o.kind === 'board') === (d.kind === 'board')).pop(); if (n) p.doc = n; } setLayout(layout); renderTabs(); syncSide(); doc.resize(); brd.resize(); doc.redraw(); brd.redraw(); showSearch(false); renderInfo(); }
 
-  const why = (e, name) => { const c = e && e.code, i = (e && e.info) || {}; return name + ': ' + (c === 'unsupported' ? T('Format {f} nie jest jeszcze obsługiwany.', i) : c === 'unknown' ? T('Nieznany format pliku.') : c === 'archive' ? T('Archiwum RAR lub 7z najpierw rozpakuj, na przykład programem Paker.') : c === 'asc' ? T('Brakuje pliku pins.asc. Zaznacz razem format.asc, pins.asc i nails.asc.') : c === 'password' || c === 'ziplocked' ? T('Ten plik jest zabezpieczony hasłem.') : c === 'big' ? T('Plik jest za duży (limit {s}).', { s: '300 MB' }) : c === 'empty' ? T('W pliku nie ma żadnych elementów.') : T('Nie udało się odczytać pliku')); };
+  const why = (e, name) => { const c = e && e.code, i = (e && e.info) || {}; return name + ': ' + (c === 'unsupported' ? T('Format {f} nie jest jeszcze obsługiwany.', i) : c === 'unknown' ? T('Nieznany format pliku.') : c === 'asc' ? T('Brakuje pliku pins.asc. Zaznacz razem format.asc, pins.asc i nails.asc.') : c === 'password' || c === 'ziplocked' ? T('Ten plik jest zabezpieczony hasłem.') : c === 'net' ? T('Nie udało się pobrać pliku z GitHuba. Sprawdź połączenie i token.') : c === 'big' ? T('Plik jest za duży (limit {s}).', { s: '300 MB' }) : c === 'empty' ? T('W pliku nie ma żadnych elementów.') : T('Nie udało się odczytać pliku')); };
   const KEYS_ = { fz: ['fzkey', 44, (v) => B.parseKey(v), () => T('Ten plik FZ jest zaszyfrowany. Program nie zawiera klucza. Jeśli masz własny, wklej go tutaj (44 liczby szesnastkowe).')], xzz: ['xzzkey', 8, (v) => B.parseDesKey(v), () => T('Ten plik XZZ jest zaszyfrowany. Program nie zawiera klucza. Jeśli masz własny, wklej go tutaj (16 znaków szesnastkowych).')] };
   async function openBoard(name, bytes) {
     const K = { fz: B.parseKey(store.get('fzkey', '')), xzz: B.parseDesKey(store.get('xzzkey', '')) };
@@ -519,6 +530,11 @@
       }
     }
   }
+  async function unrar(name, bytes) {
+    const { Archive } = await import('./libarchive/libarchive.js'); Archive.init({ workerUrl: new URL('libarchive/worker-bundle.js', document.baseURI).href }); const a = await Archive.open(new File([bytes], name)), out = []; let sum = 0;
+    try { if (await a.hasEncryptedData()) throw { code: 'password' }; for (const { file, path } of await a.getFilesArray()) { if (!OPENS.test(file.name) || (sum += file.size) > MAX_FILE * 2) continue; const x = await file.extract(); out.push({ name: file.name, path: path + file.name, size: x.size, bytes: async () => new Uint8Array(await x.arrayBuffer()) }); } } finally { a.close(); }
+    return out;
+  }
   let busy = Promise.resolve();
   /* files: [{ name, size, bytes() }] – pliki otwierane po kolei, żeby okna z pytaniami się nie nakładały */
   const addFiles = (files) => (busy = busy.then(() => addNow(files)).catch(() => {}));
@@ -528,8 +544,7 @@
       const f = files[fi]; try {
         if (f.size > MAX_FILE) throw { code: 'big' }; const bytes = await f.bytes(), kind = B.detect(f.name, bytes), low = f.name.toLowerCase(); let d = null;
         if (kind === 'asc') { const k = /(format|pins|nails|parts|nets)\.asc$/.exec(low); asc[k ? k[1] + '.asc' : 'pins.asc'] = bytes; asc.name = asc.name || f.name; continue; }
-        if (kind === 'archive') throw { code: 'archive' };
-        if (kind === 'zip') { const l = (await B.unzip(bytes)).filter((x) => OPENS.test(x.name) && !/^\._/.test(x.name) && !/__MACOSX/.test(x.path)); if (!l.length) throw { code: 'unknown' }; const S = l.filter((x) => !/\.zip$/i.test(x.name)); if (S.length > 6) { lib = S.map((x) => ({ name: x.name, dir: x.path.slice(0, -x.name.length), size: x.size, bytes: x.bytes })); libFrom = f.name; openLib(true); } else files.push(...S); continue; }
+        if (kind === 'zip' || kind === 'archive') { const l = (await (kind === 'zip' ? B.unzip(bytes) : unrar(f.name, bytes))).filter((x) => OPENS.test(x.name) && !/^\._/.test(x.name) && !/__MACOSX/.test(x.path)); if (!l.length) throw { code: 'unknown' }; const S = l.filter((x) => !/\.(zip|rar|7z)$/i.test(x.name)); if (S.length > 6) { lib = S.map((x) => ({ name: x.name, dir: x.path.slice(0, -x.name.length), size: x.size, bytes: x.bytes })); libFrom = f.name; openLib(true); } else files.push(...S); continue; }
         if (kind === 'pdf') d = await openPdf(f.name, bytes);
         else if (kind === 'image') { const bmp = await createImageBitmap(new Blob([bytes])); d = { kind: 'image', name: f.name, pages: [{ x: 0, y: 0, w: bmp.width, h: bmp.height, lo: bmp, lines: [] }], view: { s: 1, ox: 0, oy: 0 }, fresh: true }; }
         else { const b = await openBoard(f.name, bytes); if (b) d = mkBoard(f.name, b); }
@@ -541,21 +556,42 @@
     if (lastD && lastB) { lastD.mate = lastB; lastB.mate = lastD; }
     if (lastD) { doc.doc = lastD; } if (lastB) brd.doc = lastB; sel = null; hits = []; hit = -1;
     const narrow = matchMedia('(max-width:760px)').matches; openLib(false); setLayout(doc.doc && brd.doc && !narrow ? 'split' : lastB && !lastD ? 'board' : 'doc');
-    renderTabs(); syncSide(); $('#dInv').setAttribute('aria-pressed', prefs.invert); doc.resize(); brd.resize(); renderInfo();
+    renderTabs(); syncSide(); $('#dInv').setAttribute('aria-pressed', prefs.invert); doc.resize(); brd.resize(); renderInfo(); fix.refresh();
     for (const d of docs) if (d.kind === 'pdf' && !d.run) indexPdf(d);
   }
   function mkBoard(name, b) { const top = b.parts.filter((p) => p.side === B.TOP).length, bot = b.parts.filter((p) => p.side === B.BOTTOM).length; return { kind: 'board', name, b, side: bot > top * 3 ? B.BOTTOM : B.TOP, rot: 0, view: { s: 1, ox: 0, oy: 0 }, fresh: true }; }
   const wrap = (fs) => [...fs].map((f) => ({ name: f.name, size: f.size, bytes: async () => new Uint8Array(await f.arrayBuffer()) }));
 
   /* ====================== biblioteka: folder ze schematami i płytami ====================== */
-  const OPENS = /\.(pdf|png|jpe?g|webp|brd2?|bdv|bvr?|asc|cad|gcd|cst|fz|cae|tvw|pcb|zip)$/i, isDoc = (n) => /\.(pdf|png|jpe?g|webp)$/i.test(n);
-  let lib = null, libFrom = '', groups = null;
+  const OPENS = /\.(pdf|png|jpe?g|webp|brd2?|bdv|bvr?|asc|cad|gcd|cst|fz|cae|tvw|pcb|zip|rar|7z)$/i, isDoc = (n) => /\.(pdf|png|jpe?g|webp)$/i.test(n);
+  let lib = null, libFrom = '', groups = null, src = 0, disk = null;
+  /* GitHub: publiczny katalog otwartych projektów i repozytoria użytkownika. Pliki czytamy do pamięci, nic nie trafia na dysk. */
+  const secret = { get: async () => { try { return JSON.parse(desktop ? await window.paker.secret() || '[]' : (android ? localStorage : sessionStorage).getItem('paker-schematics-gh') || '[]'); } catch (e) { return []; } }, set: async (v) => { const s = JSON.stringify(v); if (desktop) await window.paker.secret(s); else (android ? localStorage : sessionStorage).setItem('paker-schematics-gh', s); } };
+  const enc = (p) => p.split('/').map(encodeURIComponent).join('/'), auth = (t, a) => Object.assign({ Accept: a }, t ? { Authorization: 'Bearer ' + t } : {});
+  async function pull(url, headers) { let r; try { r = await fetch(url, { headers: headers || {}, cache: 'no-store', referrerPolicy: 'no-referrer' }); } catch (e) { throw { code: 'net' }; } if (!r.ok) throw { code: 'net', status: r.status }; return new Uint8Array(await r.arrayBuffer()); }
+  async function repoFiles(g) {
+    const r = await fetch(`https://api.github.com/repos/${enc(g.repo)}/git/trees/HEAD?recursive=1`, { headers: auth(g.token, 'application/vnd.github+json'), cache: 'no-store', referrerPolicy: 'no-referrer' }).catch(() => ({ ok: false, status: 0 })); if (!r.ok) throw { status: r.status }; const j = await r.json();
+    return j.tree.filter((f) => f.type === 'blob' && OPENS.test(f.path)).map((f) => { const i = f.path.lastIndexOf('/'); return { name: f.path.slice(i + 1), dir: g.repo + (i > 0 ? '/' + f.path.slice(0, i) : ''), size: f.size, bytes: () => pull(`https://api.github.com/repos/${enc(g.repo)}/git/blobs/${f.sha}`, auth(g.token, 'application/vnd.github.raw+json')) }; });
+  }
+  async function openGit() {
+    const out = [], bad = [], mine = await secret.get(); lib = []; libFrom = 'GitHub'; groups = null; $('#lr').innerHTML = `<p class="note">${T('Pobieram listę…')}</p>`;
+    for (const g of mine) try { out.push(...await repoFiles(g)); } catch (e) { bad.push(g.repo + ': ' + (e.status === 401 ? T('Token jest nieprawidłowy lub wygasł.') : e.status === 404 ? T('Nie ma takiego repozytorium albo token nie ma do niego dostępu.') : e.status === 403 || e.status === 429 ? T('GitHub ograniczył liczbę zapytań. Spróbuj za godzinę albo dodaj token.') : T('Brak połączenia z GitHubem.'))); }
+    try { for (const c of await (await fetch('catalog.json')).json()) for (const [name, p] of c.files) out.push({ name, dir: c.repo + ' · ' + c.license, size: 0, bytes: () => pull(`https://raw.githubusercontent.com/${enc(c.repo)}/${c.ref}/${enc(p)}`) }); } catch (e) { /* katalog jest dodatkiem */ }
+    if (src !== 1) return; lib = out; groups = null; showErr(bad); renderLib();
+  }
+  async function repoDlg() {
+    const l = await secret.get(), f = document.createElement('div'); f.tabIndex = -1; f.className = 'rp'; const draw = () => { f.innerHTML = l.map((g, i) => `<div class="rr"><b>${esc(g.repo)}</b>${g.token ? '<small>token</small>' : ''}<button type="button" class="lk" data-i="${i}">${T('Usuń')}</button></div>`).join('') + `<label>${T('Repozytorium (właściciel/nazwa)')}<input id="rN" autocomplete="off" spellcheck="false" placeholder="jan/schematy"></label><label>${T('Token – tylko dla prywatnego')}<input id="rT" type="password" autocomplete="off"></label><p class="note">${T('Token utwórz na GitHubie jako „fine-grained”, z odczytem (Contents: Read-only) tylko tego jednego repozytorium.')}</p>`; };
+    draw(); f.onclick = (e) => { if (e.target.dataset.i) { l.splice(+e.target.dataset.i, 1); draw(); } };
+    Object.defineProperty(f, 'value', { get: () => [$('#rN', f).value, $('#rT', f).value] }); const v = await ask(T('Repozytoria'), T('Program pokaże schematy i płyty z tych repozytoriów. Pliki są czytane prosto z GitHuba i znikają po zamknięciu.'), f); if (v == null) return;
+    const repo = v[0].trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$|\/+$/g, ''); if (repo) { if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast(T('Wpisz nazwę w postaci właściciel/nazwa.')); return; } const i = l.findIndex((g) => g.repo.toLowerCase() === repo.toLowerCase()), g = { repo, token: v[1].trim() }; if (i < 0) l.push(g); else l[i] = g; } await secret.set(l); setSrc(1);
+  }
+  function setSrc(n) { if (src === 0 && n === 1) disk = [lib, libFrom]; src = n; for (const b of $('#lSrc').children) { b.classList.toggle('on', +b.dataset.g === n); b.setAttribute('aria-pressed', +b.dataset.g === n); } $('#lPick').hidden = n === 1; $('#lRepo').hidden = n !== 1; showErr([]); if (n) openGit(); else { [lib, libFrom] = disk || [null, '']; groups = null; renderLib(); } }
   /* wspólny rdzeń nazwy: „NM-B601 boardview.brd” i „NM-B601_Schematic.pdf” to para */
   const stem = (n) => n.toLowerCase().replace(/\.[^.]+$/, '').replace(/board\s*-?_?view|schematics?|schemat|schem|sch(?![a-z])|\bbrd\b|diagram/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
   function group() {
     const m = new Map(), dirs = new Map(); for (const f of lib) { const k = stem(f.name) || f.name.toLowerCase(), g = m.get(k) || { k, doc: [], brd: [], name: f.name.replace(/\.[^.]+$/, ''), dir: f.dir }; (isDoc(f.name) ? g.doc : g.brd).push(f); m.set(k, g); if (!dirs.has(f.dir)) dirs.set(f.dir, []); dirs.get(f.dir).push(f); }
     /* folder z dokładnie jedną płytą i jednym schematem też jest parą */
-    for (const l of dirs.values()) { const a = l.filter((f) => isDoc(f.name)), b = l.filter((f) => !isDoc(f.name) && !/\.(asc|zip)$/i.test(f.name)); if (l[0].dir && a.length === 1 && b.length === 1) { const x = m.get(stem(b[0].name)), y = m.get(stem(a[0].name)); if (x && y && x !== y && !x.doc.length && y.doc.length === 1 && !y.brd.length) { x.doc.push(a[0]); m.delete(y.k); } } }
+    for (const l of dirs.values()) { const a = l.filter((f) => isDoc(f.name)), b = l.filter((f) => !isDoc(f.name) && !/\.(asc|zip|rar|7z)$/i.test(f.name)); if (l[0].dir && a.length === 1 && b.length === 1) { const x = m.get(stem(b[0].name)), y = m.get(stem(a[0].name)); if (x && y && x !== y && !x.doc.length && y.doc.length === 1 && !y.brd.length) { x.doc.push(a[0]); m.delete(y.k); } } }
     groups = [...m.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); for (const g of groups) g.s = (g.doc.concat(g.brd).map((f) => f.dir + f.name).join(' ')).toLowerCase();
   }
   function openGroup(g) { const asc = g.brd.filter((f) => /\.asc$/i.test(f.name)), b = asc.length ? lib.filter((f) => f.dir === asc[0].dir && /\.asc$/i.test(f.name)) : g.brd.slice(0, 1), d = g.doc.slice().sort((x, y) => y.size - x.size).slice(0, 1); addFiles(d.concat(b)); }
@@ -567,8 +603,9 @@
     if (hit.length > 300) { const m = document.createElement('p'); m.className = 'note'; m.textContent = T('Wpisz więcej, żeby zawęzić listę.'); r.appendChild(m); }
   }
   const fromDesk = (l) => l.map((f) => ({ name: f.name, dir: f.dir, size: f.size, bytes: async () => { const x = await window.paker.read(f.id); if (!x) throw { code: 'gone' }; return new Uint8Array(x); } }));
-  const setDesk = (o) => { if (!o) return; lib = fromDesk(o.files); libFrom = o.name; groups = null; if (!$('#lib').hidden) renderLib(); };
-  $('#bLib').onclick = async () => { const on = $('#lib').hidden; openLib(on); if (on && !lib && desktop) setDesk(await window.paker.library(false)); };
+  const setDesk = (o) => { if (!o || src) return; lib = fromDesk(o.files); libFrom = o.name; groups = null; if (!$('#lib').hidden) renderLib(); };
+  $('#bLib').onclick = async () => { const on = $('#lib').hidden; openLib(on); if (on && !lib && !src && desktop) setDesk(await window.paker.library(false)); };
+  $('#lSrc').onclick = (e) => { const g = e.target.dataset.g; if (g != null && +g !== src) setSrc(+g); }; $('#lRepo').onclick = repoDlg; setSrc(0);
   $('#lX').onclick = () => openLib(false); let lT = 0; $('#lq').oninput = () => { clearTimeout(lT); lT = setTimeout(renderLib, 90); };
   $('#lPick').onclick = async () => { if (desktop) setDesk(await window.paker.library(true)); else $('#dIn').click(); };
   $('#dIn').onchange = (e) => { const l = [...e.target.files].filter((f) => OPENS.test(f.name)); if (!l.length) { if (e.target.files.length) toast(T('Nic nie znaleziono.')); return; } libFrom = l[0].webkitRelativePath.split('/')[0]; lib = l.map((f) => ({ name: f.name, dir: f.webkitRelativePath.split('/').slice(1, -1).join('/'), size: f.size, bytes: async () => new Uint8Array(await f.arrayBuffer()) })); groups = null; renderLib(); };
@@ -605,11 +642,21 @@
     if ($('#dlg').open) return; if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); if (docs.length) { $('#side').classList.add('open'); $('#q').focus(); $('#q').select(); } return; } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#fIn').click(); return; }
     if (e.key === 'F3') { e.preventDefault(); showHit(hit + (e.shiftKey ? -1 : 1)); return; }
     if (/INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '') || e.ctrlKey || e.metaKey || e.altKey) return; const onBtn = /BUTTON|TR/.test((e.target || {}).tagName || ''), k = e.key.toLowerCase();
-    if (e.key === 'PageDown' && doc.doc) { e.preventDefault(); doc.goPage(doc.page() + 1); } else if (e.key === 'PageUp' && doc.doc) { e.preventDefault(); doc.goPage(doc.page() - 1); } else if (e.key === ' ' && !onBtn && brd.doc) { e.preventDefault(); brd.setSide(brd.doc.side === B.TOP ? B.BOTTOM : B.TOP); } else if (k === 'r' && brd.doc) $('#bRot').click(); else if (k === 'b' && brd.doc) { brd.setDual(!brd.doc.dual); brd.redraw(); } else if (k === 'f') { if (doc.doc) $('#dFit').click(); if (brd.doc) $('#bFit').click(); } else if (k === 'n') showHit(hit + 1); else if (e.key === 'Escape') { if (!$('#lib').hidden) { openLib(false); return; } $('#side').classList.remove('open'); select(null); } else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+    if (e.key === 'PageDown' && doc.doc) { e.preventDefault(); doc.goPage(doc.page() + 1); } else if (e.key === 'PageUp' && doc.doc) { e.preventDefault(); doc.goPage(doc.page() - 1); } else if (e.key === ' ' && !onBtn && brd.doc) { e.preventDefault(); brd.setSide(brd.doc.side === B.TOP ? B.BOTTOM : B.TOP); } else if (k === 'r' && brd.doc) $('#bRot').click(); else if (k === 'b' && brd.doc) { brd.setDual(!brd.doc.dual); brd.redraw(); } else if (k === 'f') { if (doc.doc) $('#dFit').click(); if (brd.doc) $('#bFit').click(); } else if (k === 'n') showHit(hit + 1); else if (e.key === 'Escape') { if (!$('#lib').hidden) { openLib(false); return; } if (!$('#help').hidden && !sel) { openFix(false); return; } $('#side').classList.remove('open'); select(null); } else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
   });
   new MutationObserver(() => { brd.redraw(); doc.redraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.pakerPause = () => { const n = $('#iNote'); if (n && n === document.activeElement) n.blur(); };
-  window.pakerBack = () => { if ($('#side').classList.contains('open')) { $('#side').classList.remove('open'); return true; } if (sel) { select(null); return true; } return false; };
+  window.pakerBack = () => { if (!$('#help').hidden) { if (!fix.back()) openFix(false); return true; } if (!$('#lib').hidden) { openLib(false); return true; } if ($('#side').classList.contains('open')) { $('#side').classList.remove('open'); return true; } if (sel) { select(null); return true; } return false; };
   if (desktop && window.paker.onFiles) window.paker.onFiles((l) => addFiles(l.map((f) => ({ name: f.name, size: f.data.byteLength, bytes: async () => new Uint8Array(f.data) }))));
+  /* ====================== naprawa ====================== */
+  function names(d) { if (d.nm && d.nmDone === d.done) return d.nm; const m = new Map(); for (const p of d.pages) for (const l of p.lines || []) for (const t of tokens(l)) m.set(t.k, (m.get(t.k) || 0) + 1); d.nm = m; d.nmDone = d.done; return m; }
+  function findNets(ids) {
+    const rs = ids.map((i) => RP.N[i]), b = brd.doc && brd.doc.b, d = doc.doc, all = new Map(); if (d && d.kind === 'pdf') for (const [k, n] of names(d)) all.set(k, n); if (b) for (const n of b.nets.values()) { const k = n.name.toUpperCase(); all.set(k, 1000 + n.pins.length); }
+    const out = []; for (const r of rs) out.push(...[...all].filter(([k]) => r.test(k) || r.test(leaf(k))).sort((x, y) => y[1] - x[1]).slice(0, Math.max(3, Math.floor(9 / rs.length))).map((x) => x[0])); return [...new Set(out)];
+  }
+  const copyText = async (s) => { try { if (android) window.PakerAndroid.copyText(s); else await navigator.clipboard.writeText(s); toast(T('Skopiowano')); } catch (e) { /* brak zgody na schowek */ } };
+  const fix = window.PakerHelp({ LANG, T, esc, store, toast, el: $('#help'), copy: copyText, find: findNets, key: () => (brd.doc || doc.doc || {}).name, winkey: desktop && window.paker.winkey, close: () => openFix(false), select: (k) => { if (matchMedia('(max-width:760px)').matches) openFix(false); select(k, { from: 'list', as: 'net' }); } });
+  function openFix(on) { $('#help').hidden = !on; $('#bFix').setAttribute('aria-pressed', on); document.body.classList.toggle('fixing', on); if (on) { openLib(false); fix.render(); } }
+  $('#bFix').onclick = () => openFix($('#help').hidden);
   setLayout('doc'); showSearch(false);
 })();

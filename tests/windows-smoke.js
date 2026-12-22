@@ -7,6 +7,10 @@ const { _electron } = require('playwright-core'), assert = require('assert'), pa
   await p.fill('#q', 'PU2'); await p.waitForFunction(() => document.querySelectorAll('#res .it').length > 1, null, { timeout: 30000 }); await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
   await p.screenshot({ path: 'windows-smoke.png' }); const info = await p.evaluate(() => document.querySelector('#info').textContent);
   assert.ok(info.includes('PU2') && info.includes('PHASE_5V'), info.slice(0, 200)); assert.ok(await p.evaluate(() => document.querySelector('.hits span').textContent.includes('1')));
+  await p.click('#bFix'); await p.click('[data-s=dead]'); await p.waitForFunction(() => document.querySelectorAll('.chips button').length > 2); await p.waitForTimeout(400); await p.screenshot({ path: 'windows-repair.png' });
+  const key = await p.evaluate(() => window.paker.winkey()); assert.ok(key === '' || /^[A-Z0-9]{5}(-[A-Z0-9]{5}){4}$/.test(key)); assert.strictEqual(await p.evaluate(async () => { await window.paker.secret('[{"repo":"a/b","token":"t"}]'); return window.paker.secret(); }), '[{"repo":"a/b","token":"t"}]');
+  const gh = path.join(process.env.APPDATA, path.basename(await app.evaluate(({ app: a }) => a.getPath('userData'))), 'github.bin'); if (require('fs').existsSync(gh)) assert.ok(!require('fs').readFileSync(gh).includes('token')); else assert.fail('brak zaszyfrowanego pliku'); await p.evaluate(() => window.paker.secret('[]'));
+  await p.click('#bFix'); await p.click('#bLib'); await p.click('#lSrc [data-g="1"]'); await p.waitForFunction(() => document.querySelectorAll('#lr .it').length > 20, null, { timeout: 20000 }); await p.fill('#lq', 'teres pwr'); await p.waitForTimeout(400); await p.click('#lr .it'); await p.waitForFunction(() => document.querySelectorAll('.tab').length === 3, null, { timeout: 60000 });
   assert.strictEqual(await p.evaluate(() => typeof require), 'undefined'); assert.deepStrictEqual(errors, []);
   await app.close(); console.log('Program działa na Windowsie.');
 })().catch((e) => { console.error(e); process.exit(1); });

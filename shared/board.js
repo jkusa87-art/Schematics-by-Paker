@@ -552,7 +552,7 @@
     if (h.includes('BRDOUT:')) return 'brd2';
     if (h.includes('BVRAW_FORMAT_1')) return 'bvr1';
     if (h.includes('BVRAW_FORMAT_3')) return 'bvr3';
-    if (h.includes('dd:1.3?,r?-=bb') || /<<(format|pins)\.asc>>/i.test(h)) return 'bdv';
+    if (/^\s*dd[ -~]{3,8}r\?-=bb/.test(h) || h.includes('dd:1.3?,r?-=bb') || /<<(format|pins|nails)\.asc>>/i.test(h)) return 'bdv';
     if (h.includes('###Panel Added') || /^\s*C_PIN\s/m.test(h)) return 'fabcad';
     if (ext === 'cst' || h.includes('CPad')) return 'cst';
     if (h.includes('|KIND=Protel_Advanced_PCB') || h.startsWith('\xd0\xcf\x11\xe0')) return 'x-altium';

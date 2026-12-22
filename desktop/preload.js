@@ -5,5 +5,7 @@ contextBridge.exposeInMainWorld('paker', {
   recent: () => ipcRenderer.invoke('recent'),
   library: (pick) => ipcRenderer.invoke('library', !!pick),
   /* ścieżki plików wybranych przez użytkownika: do „ostatnio otwieranych” i znalezienia drugiego pliku z pary */
+  secret: (v) => ipcRenderer.invoke('secret', v),
+  winkey: process.platform === 'win32' ? () => ipcRenderer.invoke('winkey') : null,
   opened: (list) => ipcRenderer.invoke('opened', Array.from(list, (f) => webUtils.getPathForFile(f))),
 });

@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Schematics by Paker"
 !define EXE "Schematics by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.2.1"
+  !define VERSION "0.3.0"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"

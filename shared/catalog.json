@@ -1,0 +1,158 @@
+[
+ {
+  "repo": "FrameworkComputer/Mainboard",
+  "ref": "9680262347b80efe2314673bf1f26eb955165fca",
+  "license": "CC BY 4.0",
+  "files": [
+   [
+    "Framework Laptop 13 11th Gen.pdf",
+    "Mainboard/Mainboard_Interfaces_Schematic_11th_Gen.pdf"
+   ],
+   [
+    "Framework Laptop 13 12th Gen.pdf",
+    "Mainboard/Mainboard_Interfaces_Schematic_12th_Gen.pdf"
+   ],
+   [
+    "Framework Laptop 13 7040 Series.pdf",
+    "Mainboard/Mainboard_Interfaces_Schematic_7040_Series.pdf"
+   ],
+   [
+    "Framework Laptop 13 AMD Ryzen AI 300 Series.pdf",
+    "Mainboard/Mainboard_Interfaces_Schematic_AMD_Ryzen_AI_300_Series.pdf"
+   ],
+   [
+    "Framework Laptop 13 Chromebook Edition.pdf",
+    "Mainboard/Mainboard_Interfaces_Schematic_Chromebook_Edition.pdf"
+   ],
+   [
+    "Framework Laptop 13 Intel Core Ultra Series 1.pdf",
+    "Mainboard/Mainboard_Interfaces_Schematic_Intel_Core_Ultra_Series_1.pdf"
+   ],
+   [
+    "Framework Laptop 13 Intel Core Ultra Series 3.pdf",
+    "Mainboard/Mainboard_Interfaces_Schematic_Intel_Core_Ultra_Series_3.pdf"
+   ]
+  ]
+ },
+ {
+  "repo": "OLIMEX/DIY-LAPTOP",
+  "ref": "36193de48e5ff86c6fa309eb75bd450a9f88c4c7",
+  "license": "Apache-2.0",
+  "files": [
+   [
+    "Olimex TERES-I TERES_PCB1-A64-MAIN_Rev.C.pdf",
+    "HARDWARE/A64-TERES/TERES-PCB1-A64-MAIN/Rev.C/TERES_PCB1-A64-MAIN_Rev.C.pdf"
+   ],
+   [
+    "Olimex TERES-I TERES-PCB2-IO_Rev.B.pdf",
+    "HARDWARE/A64-TERES/TERES-PCB2-IO/Rev.B/TERES-PCB2-IO_Rev.B.pdf"
+   ],
+   [
+    "Olimex TERES-I TERES-PCB3-TOUCH-BTN_Rev.A.pdf",
+    "HARDWARE/A64-TERES/TERES-PCB3-TOUCH-BTN/Rev.A/TERES-PCB3-TOUCH-BTN_Rev.A.pdf"
+   ],
+   [
+    "Olimex TERES-I TERES-PCB4-PWR-BTN_Rev.A.pdf",
+    "HARDWARE/A64-TERES/TERES-PCB4-PWR-BTN/Rev.A/TERES-PCB4-PWR-BTN_Rev.A.pdf"
+   ],
+   [
+    "Olimex TERES-I TERES-PCB5-KEYBOARD_Rev.A.pdf",
+    "HARDWARE/A64-TERES/TERES-PCB5-KEYBOARD/Rev.A/TERES-PCB5-KEYBOARD_Rev.A.pdf"
+   ]
+  ]
+ },
+ {
+  "repo": "OLIMEX/OLINUXINO",
+  "ref": "85eee9c17ee13af65617d73bdd94de7ec49cfb42",
+  "license": "CC BY-SA 3.0",
+  "files": [
+   [
+    "Olimex A20-OLinuXino-Lime_Rev_I1.pdf",
+    "HARDWARE/A10-OLinuXino-LIME/1. Latest hardware revision/A20-OLinuXino-Lime_Rev_I1.pdf"
+   ],
+   [
+    "Olimex A13-OLinuXino-MICRO_Rev_C1.pdf",
+    "HARDWARE/A13-OLinuXino-MICRO/1. Latest hardware revision/A13-OLinuXino-MICRO hardware revision C1/A13-OLinuXino-MICRO_Rev_C1.pdf"
+   ],
+   [
+    "Olimex A13-OLinuXino_WIFI_Rev_G2.pdf",
+    "HARDWARE/A13-OLinuXino/1. Latest hardware revision/A13-OLinuXino-WIFI hardware revision G2/A13-OLinuXino_WIFI_Rev_G2.pdf"
+   ],
+   [
+    "Olimex A13-OLinuXino_WIFI_Rev_H.pdf",
+    "HARDWARE/A13-OLinuXino/1. Latest hardware revision/A13-OLinuXino-WIFI hardware revision H/A13-OLinuXino_WIFI_Rev_H.pdf"
+   ],
+   [
+    "Olimex A20-OLinuXino-Lime_Rev_J_sch.pdf",
+    "HARDWARE/A20-OLinuXino-LIME/1. Latest hardware revision/A20-OLinuXino-Lime_Rev_J_sch.pdf"
+   ],
+   [
+    "Olimex A20-OLinuXino-Lime2_Rev_M_sch.pdf",
+    "HARDWARE/A20-OLinuXino-LIME2/1. Latest hardware revision/A20-OLinuXino-Lime2_Rev_M_sch.pdf"
+   ],
+   [
+    "Olimex A20-OLinuXino-Lime2_Rev_N.pdf",
+    "HARDWARE/A20-OLinuXino-LIME2/1. Latest hardware revision/A20-OLinuXino-Lime2_Rev_N.pdf"
+   ],
+   [
+    "Olimex A20-OLINUXINO-MICRO_Rev_N.pdf",
+    "HARDWARE/A20-OLinuXino-MICRO/1. Latest hardware revision/A20-OLINUXINO-MICRO_Rev_N.pdf"
+   ],
+   [
+    "Olimex A33-OLinuXino_Rev_C.pdf",
+    "HARDWARE/A33-OLinuXino/1. Latest hardware revision/A33-OLinuXino_Rev_C.pdf"
+   ],
+   [
+    "Olimex A64-OlinuXino_Rev_H.pdf",
+    "HARDWARE/A64-OLinuXino/1. Latest hardware revision/A64-OLinuXino hardware revision H/A64-OlinuXino_Rev_H.pdf"
+   ],
+   [
+    "Olimex RT5350F_OLinuXino_EVB_Rev_C.pdf",
+    "HARDWARE/RT5350F-OLinuXino/RT5350F-OLinuXino-EVB/1. Latest hardware revision/RT5350F-OLinuXino-EVB hardware reivison C/RT5350F_OLinuXino_EVB_Rev_C.pdf"
+   ],
+   [
+    "Olimex RT5350F_OLinuXino_Rev_F.pdf",
+    "HARDWARE/RT5350F-OLinuXino/RT5350F-OLinuXino/1. Latest hardware revision/RT5350F-OLinuXino hardware revision F/RT5350F_OLinuXino_Rev_F.pdf"
+   ],
+   [
+    "Olimex STMP157-OLinuXino-LIME2H_EXT_Rev_B1.pdf",
+    "HARDWARE/STMP157-OLinuXino-LIME2/1. Latest hardware revision/STMP157-OLinuXino-LIME2_Rev_B1/STMP157-OLinuXino-LIME2H_EXT_Rev_B1.pdf"
+   ],
+   [
+    "Olimex STMP157-OLinuXino-LIME2_Rev_B1.pdf",
+    "HARDWARE/STMP157-OLinuXino-LIME2/1. Latest hardware revision/STMP157-OLinuXino-LIME2_Rev_B1/STMP157-OLinuXino-LIME2_Rev_B1.pdf"
+   ],
+   [
+    "Olimex iMX233-OLINUXINO-MAXI_Rev_D.pdf",
+    "HARDWARE/iMX233-OLinuXino-Maxi/1. Latest hardware revision/iMX233-OLinuXino-MAXI hardware revision D/iMX233-OLINUXINO-MAXI_Rev_D.pdf"
+   ],
+   [
+    "Olimex iMX233-OLinuXino-Micro_Rev_E.pdf",
+    "HARDWARE/iMX233-OLinuXino-Micro/1. Latest hardware revision/iMX233-OLinuXino-MICRO hardware revision E/iMX233-OLinuXino-Micro_Rev_E.pdf"
+   ],
+   [
+    "Olimex iMX233-OLINUXINO-MINI_Rev_E.pdf",
+    "HARDWARE/iMX233-OLinuXino-Mini/1. Latest hardware revision/iMX233-OLINUXINO-MINI hardware revision E/iMX233-OLINUXINO-MINI_Rev_E.pdf"
+   ],
+   [
+    "Olimex iMX233-OLinuXino-NANO_Rev_C.pdf",
+    "HARDWARE/iMX233-OLinuXino-NANO/1. Latest hardware revision/iMX233-OLinuXino-NANO hardware revision C/iMX233-OLinuXino-NANO_Rev_C.pdf"
+   ]
+  ]
+ },
+ {
+  "repo": "GlasgowEmbedded/glasgow",
+  "ref": "dea426cd629db21d567ed5848f4a2f2320ba2c26",
+  "license": "0BSD",
+  "files": [
+   [
+    "Glasgow revC3.pdf",
+    "hardware/boards/glasgow/revC3/output/schematics.pdf"
+   ],
+   [
+    "Glasgow revD1.pdf",
+    "hardware/boards/glasgow/revD1/output/schematics.pdf"
+   ]
+  ]
+ }
+]

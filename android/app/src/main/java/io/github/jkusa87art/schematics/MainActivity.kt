@@ -46,7 +46,7 @@ class MainActivity : Activity() {
         const val HOST = "appassets.androidplatform.net"
         const val APP_URL = "https://$HOST/assets/index.html"
         const val MAX_BASE64 = 45 * 1024 * 1024
-        val ALLOWED_HOSTS = setOf<String>()
+        val ALLOWED_HOSTS = setOf("api.github.com", "raw.githubusercontent.com")
         val NAME_RE = Regex("[\\p{L}\\p{N}_ ().-]{1,100}\\.[A-Za-z0-9]{1,8}")
         val BAD_EXT = Regex(".*\\.(exe|bat|cmd|com|msi|scr|ps1|vbs|lnk|dll|reg|jar|pif|hta|cpl|apk)", RegexOption.IGNORE_CASE)
         val MIME_RE = Regex("(image/png|text/plain)")

@@ -15,25 +15,27 @@ Przeglądarka schematów laptopów, datasheetów i płyt (boardview) z rodziny P
 | XZZ | `.pcb` | po podaniu własnego klucza |
 | FZ | `.fz` `.cae` | niezaszyfrowany od razu; zaszyfrowany po podaniu własnego klucza |
 
-Pliki spakowane w ZIP otwierają się bez rozpakowywania. Format jest rozpoznawany po zawartości, nie po rozszerzeniu.
+Pliki spakowane w ZIP, RAR i 7z otwierają się bez rozpakowywania. Format jest rozpoznawany po zawartości, nie po rozszerzeniu.
 
 ## Najważniejsze funkcje
 - **Pomiary:** dioda, napięcie i rezystancja przy każdej sieci, obok wartości z dobrej płyty. Program sam zaznacza na płycie, co odbiega. Zapis i odczyt w pliku CSV.
-- **Biblioteka:** wskazujesz folder, program przeszukuje podfoldery i łączy schemat z płytą po nazwie.
+- **Naprawa:** objawy krok po kroku (co zmierzyć, jaki wynik jest prawidłowy, co oznacza zły), z nazwami sieci z otwartego schematu lub płyty do kliknięcia. Do tego obliczenia, ściąga ze złączami i sprawdzanie wsadu BIOS: porównanie dwóch odczytów, model, klucz Windows, adres MAC i obszary. Treść po polsku i angielsku.
+- **Znaczenie nazwy sieci:** przy +3VALW, SUSP# czy RSMRST# program podaje napięcie i stan, w którym powinno być obecne.
+- **Biblioteka:** wskazujesz folder albo repozytorium na GitHubie (także prywatne, z tokenem tylko do odczytu). Program przeszukuje podfoldery i łączy schemat z płytą po nazwie. Pliki z GitHuba są czytane do pamięci i nie są zapisywane na dysku. Wbudowany katalog zawiera tylko projekty na otwartych licencjach.
 - **Sieć w skrócie:** układy, kondensatory do masy i elementy, przez które sieć prowadzi dalej.
 - **Obie strony płyty naraz**, lista zasilań, notatki, ciemny schemat, 14 języków.
 
 ## Ograniczenia (uczciwie)
 - Nieobsługiwane: Allegro BRD i Altium. Program je rozpoznaje i mówi o tym wprost.
 - W programie nie ma kluczy do plików FZ i XZZ.
-- Odczyt TVW i XZZ sprawdzono tylko na plikach zbudowanych według opisu formatu, nie na dużym zbiorze prawdziwych płyt.
+- BRD2, BDV, GenCAD, ASC i niezaszyfrowany FZ sprawdzono na plikach od producentów laptopów. Odczyt TVW i XZZ sprawdzono tylko na plikach zbudowanych według opisu formatu, nie na dużym zbiorze prawdziwych płyt.
 - Większość formatów boardview nie zawiera wymiarów pól, więc wielkość nóżek i obrysy elementów są wyliczane z ich rozstawu.
 
 ## Obsługa
 Kółko lub szczypanie – powiększanie (datasheet w pionie: kółko przewija, z Ctrl powiększa), przeciąganie – przesuwanie, `Page Up/Down` – strony, `Ctrl+F` – szukaj, `F3` lub `N` – następne wystąpienie, spacja – druga strona płyty, `B` – obie strony naraz, `R` – obrót płyty, `F` – dopasuj, `Esc` – wyczyść zaznaczenie.
 
 ## Prywatność
-Pliki są czytane lokalnie i nigdzie nie są wysyłane. Przycisk „Szukaj datasheetu w internecie” otwiera wyszukiwarkę z nazwą układu.
+Pliki są czytane lokalnie i nigdzie nie są wysyłane. Z GitHubem program łączy się tylko po wybraniu GitHuba w bibliotece. Przycisk „Szukaj datasheetu w internecie” otwiera wyszukiwarkę z nazwą układu.
 
 ## Uruchomienie
 - Komputer: `cd desktop && npm install && npm run sync && npm start`

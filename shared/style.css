@@ -149,3 +149,48 @@ i.kb{background:var(--hot);border-radius:50%}
 }
 @media (max-height:520px){.foot{display:none}}
 @media (prefers-reduced-motion:reduce){.side{transition:none}}
+
+/* naprawa */
+.help{width:370px;border-left:0;border-right:1px solid var(--line);padding-bottom:20px}
+.hh{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 8px}
+.hh b{font-size:17px}
+.hs{margin:0 12px 6px}
+.hs button{flex:1;padding-inline:4px}
+.help h2{font-size:18px;line-height:1.3;margin:6px 12px 4px;text-wrap:balance}
+.help .back{margin:6px 12px 0}
+.hb>.it{padding-block:9px;border-bottom:1px solid var(--line)}
+.steps{margin:8px 12px 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:12px 0 12px 32px;border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:12px;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--panel2);font-size:12px;font-weight:600}
+.steps li.ok::before{background:#1f8a5b;color:#fff}
+.steps li.bad::before{background:#c93a4e;color:#fff}
+.steps p{margin:0 0 6px;overflow-wrap:anywhere}
+.exp{color:var(--mut);font-size:13px}.exp span{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+.chips button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12.5px;cursor:pointer;color:var(--acc);max-width:100%;overflow-wrap:anywhere;text-align:left}
+.chips button:hover{border-color:var(--acc)}
+.yn{display:flex;gap:6px;flex-wrap:wrap}
+.yn [data-v=ok][aria-pressed=true]{border-color:#1f8a5b;color:var(--txt);box-shadow:inset 0 -3px #1f8a5b}
+.yn [data-v=bad][aria-pressed=true]{border-color:#c93a4e;color:var(--txt);box-shadow:inset 0 -3px #c93a4e}
+.help .hint{background:var(--panel2);border-radius:8px;padding:8px 11px;margin:10px 0 0;font-size:13.5px}
+.hb>.hint,#hOut .hint{margin:10px 12px 0}
+.hint.good{box-shadow:inset 0 0 0 1px #1f8a5b}
+.help table.ref tbody tr{cursor:default}
+.help table.ref td{vertical-align:top}
+.help fieldset{border:0;border-top:1px solid var(--line);margin:14px 12px 0;padding:10px 0 0;min-width:0}
+.help legend{float:left;width:100%;font-weight:600;margin-bottom:6px;padding:0}
+.help fieldset label{display:flex;clear:both;gap:10px;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:13px;color:var(--mut)}
+.help fieldset input{width:110px;flex:none;color:var(--txt);padding:5px 8px}
+.help output{display:block;margin-top:6px}
+.help output .ok{color:#34c98b}.help output .bad{color:var(--bad)}
+:root[data-theme="light"] .help output .ok{color:#0c7a4d}
+.help details{border-bottom:1px solid var(--line)}
+.help summary{padding:9px 12px;cursor:pointer;font-weight:600}
+.help code{font:600 13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.mean{margin:8px 12px 0;padding-left:9px;border-left:3px solid var(--acc);font-size:13.5px}
+.rp label{display:block;margin:8px 0;font-size:13px;color:var(--mut)}.rp label input{color:var(--txt);margin-top:3px}
+.rp:focus{outline:0}
+.rr{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line)}.rr b{flex:1;overflow-wrap:anywhere}.rr small{color:var(--mut)}
+.rp .note{margin:8px 0}
+@media (max-width:1150px) and (min-width:761px){.fixing #side{display:none}}
+@media (max-width:760px){.help{inset:0;width:100%;transform:none;visibility:visible;box-shadow:none;border:0}.lh{flex-wrap:wrap}.lh input{flex-basis:100%;order:9}.chips button{min-height:36px}}

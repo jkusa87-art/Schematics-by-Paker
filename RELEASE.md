@@ -1,8 +1,7 @@
-## Schematics by Paker 0.2.1
+## Schematics by Paker 0.3.0
 
-- Sieci zapisane na płycie ze ścieżką arkusza (`/URTS1`) łączą się teraz z nazwą na schemacie (`URTS1`).
-- Odinstalowanie usuwa cały folder programu (wcześniej zostawał w nim plik licencji).
-- Instalator jest przed każdym wydaniem sprawdzany na Windowsie: instalacja, otwarcie schematu z płytą i odinstalowanie.
-- Odczyt BRD sprawdzony na 15 płytach z otwartych projektów, łącznie 5999 nóżek.
-
-Nowości z wersji 0.2: pomiary z porównaniem do dobrej płyty, biblioteka plików z łączeniem schematu i płyty, obie strony naraz, skrót sieci, formaty TVW i XZZ, pliki ZIP.
+- **Naprawa:** nowy panel prowadzi krok po kroku przez typowe usterki laptopów (i PS3) i podaje nazwy sieci z otwartego schematu lub płyty. Są też obliczenia, ściąga ze złączami oraz sprawdzanie wsadu BIOS: dwa odczyty, model, klucz Windows, adres MAC.
+- **Schematy z GitHuba:** biblioteka czyta pliki prosto z repozytorium, także prywatnego, i nie zapisuje ich na dysku. W środku jest katalog otwartych projektów.
+- **RAR i 7z** otwierają się bez rozpakowywania.
+- Przy sieci widać jej napięcie i to, kiedy powinna być obecna.
+- Działa wyszukiwanie w schematach z przesuniętymi literami (np. LA-8861P) i otwieranie drugiej odmiany BDV (np. LA-5892P).

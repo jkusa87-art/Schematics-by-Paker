@@ -110,5 +110,14 @@ const ascFmt = () => [...Array(8).fill('nagłówek'), ...OUT.map((p) => p.map(in
   const vars = (t) => (t.match(/\{\w+\}/g) || []).sort().join(), src = fs.readFileSync(path.join(__dirname, '../shared/app.js'), 'utf8');
   for (const m of src.matchAll(/T\('((?:[^'\\]|\\.)*)'/g)) assert.ok(I.D[m[1]], 'brak tłumaczenia: ' + m[1]);
   for (const [k, v] of Object.entries(I.D)) { assert.strictEqual(v.length, I.CODES.length, k); for (const t of v) { assert.ok(t.trim(), k); assert.strictEqual(vars(t), vars(k), k + ' → ' + t); } }
+  /* pomocnik naprawy */
+  const R = require('../shared/repair.js'); for (const s of R.S) { const two = (p) => assert.ok(Array.isArray(p) && p.length === 2 && p.every((x) => x.trim()), s.id); two(s.t); two(s.end); for (const x of s.s) { two(x[0]); two(x[1]); two(x[2]); for (const n of x[3]) assert.ok(R.N[n], n); } }
+  for (const [n, v, st] of [['+3VALW', 3.3, 's5'], ['+3VS', 3.3, 's0'], ['+3V_S5', 3.3, 's5'], ['+1.35V', 1.35, 's3'], ['+1_2VDIMM', 1.2, 's3'], ['P5.0V_ALW', 5, 's5'], ['+3.3V_RUN', 3.3, 's0'], ['B+', undefined, 'main']]) { const o = R.explain(n); assert.strictEqual(o.v, v, n); assert.strictEqual(o.s, st, n); }
+  assert.strictEqual(R.explain('GND'), null); assert.strictEqual(R.explain('1U_0402_6.3V6K'), null); assert.strictEqual(R.calc.smd('4702'), 47000); assert.strictEqual(R.calc.smd('01C'), 10000); assert.strictEqual(Math.round(R.calc.ldo('3,3', '150', '10').min), 22); assert.strictEqual(R.calc.caps(900), 3);
+  const im = new Uint8Array(8 << 20).fill(255), dv = new DataView(im.buffer), KEYW = 'BCDFG-HJKMP-QRTVW-XY234-6789B'; dv.setUint32(16, 0x0ff0a55a, true); dv.setUint32(20, 0x00040003, true); dv.setUint32(64, 0, true); dv.setUint32(68, 0x07ff0200, true); dv.setUint32(76, 0x00020001, true); im.set([0, 27, 33, 1, 2, 3], 4096); im.set(Buffer.from(KEYW), 0x300038); im.set(Buffer.from('_FVH'), 0x400028);
+  const bi = R.bios(im); assert.deepStrictEqual(bi.keys, [KEYW]); assert.strictEqual(bi.mac, '00:1B:21:01:02:03'); assert.strictEqual(bi.fv, 1); assert.ok(bi.pow2); assert.deepStrictEqual(bi.regions.map((g) => g.n), ['Descriptor', 'BIOS', 'GbE']); assert.strictEqual(R.bios(new Uint8Array(65536).fill(255)).blank, 'FF');
+  const i2 = im.slice(); i2[9] = 1; assert.deepStrictEqual(R.diff(im, i2), { n: 1, first: 9 }); assert.strictEqual(R.bios(new TextEncoder().encode('123456789')).crc, 'CBF43926');
+  const kat = JSON.parse(fs.readFileSync(path.join(__dirname, '../shared/catalog.json'), 'utf8')); for (const c of kat) { assert.ok(/^[0-9a-f]{40}$/.test(c.ref) && c.license && c.files.length); }
+
   console.log('Wszystkie testy przeszły.');
 })().catch((e) => { console.error(e); process.exit(1); });

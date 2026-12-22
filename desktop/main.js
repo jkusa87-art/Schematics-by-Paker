@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, protocol, net } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, protocol, net, safeStorage } = require('electron');
+const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -10,7 +11,7 @@ let win = null;
 const trusted = e => win && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url === APP_URL;
 
 /* pliki podane przy uruchomieniu („Otwórz za pomocą”, przeciągnięcie na ikonę) */
-const EXT = /\.(pdf|png|jpe?g|webp|gif|bmp|brd2?|bdv|bvr?|asc|cad|gcd|cst|fz|cae|tvw|pcb|zip)$/i, MAX = 300 * 1024 * 1024;
+const EXT = /\.(pdf|png|jpe?g|webp|gif|bmp|brd2?|bdv|bvr?|asc|cad|gcd|cst|fz|cae|tvw|pcb|zip|rar|7z)$/i, MAX = 300 * 1024 * 1024;
 let waiting = [], ready = false;
 const fromArgs = (argv, cwd) => argv.slice(1).filter(a => !a.startsWith('-') && EXT.test(a)).slice(0, 20).map(a => path.resolve(cwd || process.cwd(), a));
 async function deliver(paths) {
@@ -22,7 +23,7 @@ async function deliver(paths) {
 }
 
 /* Biblioteka i ostatnio otwierane: strona zna tylko numer pliku, nigdy ścieżkę – odczytać może wyłącznie to, co wskazał użytkownik. */
-const files = new Map(); let nextId = 1;
+const files = new Map(); let nextId = 1, ram = null;
 const give = (p) => { let id = [...files].find(([, q]) => q === p); id = id ? id[0] : nextId++; files.set(id, p); return { id, name: path.basename(p), dir: path.dirname(p) }; };
 const conf = n => path.join(app.getPath('userData'), n);
 const readConf = (n, d) => { try { return JSON.parse(fs.readFileSync(conf(n), 'utf8')); } catch { return d; } };
@@ -48,7 +49,7 @@ const stem = n => n.toLowerCase().replace(/\.[^.]+$/, '').replace(/board\s*-?_?v
 async function mateOf(p) {
   const doc = DOC.test(p), k = stem(path.basename(p)); if (!k) return null;
   let l; try { l = await fs.promises.readdir(path.dirname(p)); } catch { return null; }
-  const m = l.find(n => EXT.test(n) && !/\.(zip|asc)$/i.test(n) && DOC.test(n) !== doc && stem(n) === k);
+  const m = l.find(n => EXT.test(n) && !/\.(zip|rar|7z|asc)$/i.test(n) && DOC.test(n) !== doc && stem(n) === k);
   return m ? path.join(path.dirname(p), m) : null;
 }
 
@@ -85,6 +86,18 @@ else {
     const l = list.filter(p => typeof p === 'string' && path.isAbsolute(p) && EXT.test(p)); remember(l);
     const m = l.length === 1 ? await mateOf(l[0]) : null; return m ? give(m) : null;
   });
+  /* lista repozytoriów z tokenami: na dysku tylko zaszyfrowana kluczem konta Windows (DPAPI) lub systemowym magazynem haseł */
+  ipcMain.handle('secret', (e, v) => {
+    if (!trusted(e)) return null; const ok = safeStorage.isEncryptionAvailable();
+    if (typeof v === 'string') { if (v.length > 100000) return null; ram = v; if (ok) try { fs.writeFileSync(conf('github.bin'), safeStorage.encryptString(v)); } catch { /* zostaje do zamknięcia programu */ } return null; }
+    if (ram == null && ok) try { ram = safeStorage.decryptString(fs.readFileSync(conf('github.bin'))); } catch { /* jeszcze nic nie zapisano */ }
+    return ram;
+  });
+  /* klucz Windows zapisany przez producenta w BIOS-ie tego komputera (tabela MSDM) – tylko odczyt */
+  ipcMain.handle('winkey', (e) => new Promise((done) => {
+    if (!trusted(e) || process.platform !== 'win32') { done(''); return; }
+    execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance -ClassName SoftwareLicensingService).OA3xOriginalProductKey'], { windowsHide: true, timeout: 30000 }, (err, out) => { const m = /[A-Z0-9]{5}(-[A-Z0-9]{5}){4}/.exec(String(out || '')); done(m ? m[0] : ''); });
+  }));
   ipcMain.handle('library', async (e, pick) => {
     if (!trusted(e)) return null; let root = readConf('library.json', {}).root;
     if (pick) { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] }); if (r.canceled) return null; root = r.filePaths[0]; writeConf('library.json', { root }); }
