@@ -92,7 +92,7 @@ jobs:
           Start-Sleep 3
           if (Test-Path "$dir\Schematics by Paker.exe") { throw 'program still installed' }
           if (Test-Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerSchematics') { throw 'uninstall entry left' }
-          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | Select-Object -First 20 FullName; throw 'files left after uninstall' }
+          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | Select-Object -First 20 FullName | Out-Host; throw 'files left after uninstall' }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: windows-screenshot, path: windows-smoke.png, if-no-files-found: ignore }
