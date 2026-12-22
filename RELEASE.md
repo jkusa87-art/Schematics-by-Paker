@@ -1,3 +1,7 @@
+## Schematics by Paker 0.7.1
+
+- **Łatwiejsze dzielenie się.** W oknie „Repozytoria" każdy wiersz ma teraz przycisk „Kopiuj adres" — jednym kliknięciem kopiujesz adres swojego repo, żeby podać go innym. Dodanie cudzego repo działa przez wklejenie pełnego adresu `https://github.com/...` albo `właściciel/nazwa`.
+
 ## Schematics by Paker 0.7.0
 
 - **Podziel się schematem.** W bibliotece (źródło GitHub) nowy przycisk „Podziel się” wysyła wybrane pliki z komputera prosto do **Twojego** repozytorium na GitHubie (model rozproszony: każdy publikuje u siebie). Inni dodają Twoje repo w bibliotece i mają do schematów wgląd (tylko odczyt). Wysyłka przez Git Data API (blob → drzewo → commit → gałąź), z automatyczną aktualizacją `index.json`. Do dzielenia się token repo musi mieć zapis (Contents: Read and write).

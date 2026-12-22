@@ -9,6 +9,7 @@
   const CODES = ["en", "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh"];
   const TAGLINE_KEY = "schemat i płyta w jednym oknie";
   const D = {
+    "Kopiuj adres": ["Copy address","Adresse kopieren","Copier l’adresse","Copiar dirección","Copia indirizzo","Copiar endereço","Adres kopiëren","Kopírovat adresu","Kopírovať adresu","Копіювати адресу","Копировать адрес","Adresi kopyala","复制地址"],
     "Podziel się": ["Share","Teilen","Partager","Compartir","Condividi","Compartilhar","Delen","Sdílet","Zdieľať","Поділитися","Поделиться","Paylaş","分享"],
     "Repozytorium": ["Repository","Repository","Dépôt","Repositorio","Repository","Repositório","Repository","Repozitář","Repozitár","Репозиторій","Репозиторий","Depo","仓库"],
     "Folder (opcjonalnie)": ["Folder (optional)","Ordner (optional)","Dossier (facultatif)","Carpeta (opcional)","Cartella (facoltativa)","Pasta (opcional)","Map (optioneel)","Složka (volitelně)","Priečinok (voliteľné)","Папка (необов’язково)","Папка (необязательно)","Klasör (isteğe bağlı)","文件夹（可选）"],
