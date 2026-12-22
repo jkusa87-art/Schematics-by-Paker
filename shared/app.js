@@ -37,7 +37,7 @@
       <button data-l="doc">${T('Schemat')}</button><button data-l="split">${T('Obok siebie')}</button><button data-l="board">${T('Płyta')}</button>
     </div>
     <button class="btn sm" id="bSide">${T('Szukaj')}</button>
-    <input type="file" id="mIn" hidden accept=".csv,.txt"><input type="file" id="dIn" hidden webkitdirectory>
+    <input type="file" id="mIn" hidden accept=".csv,.txt"><input type="file" id="dIn" hidden webkitdirectory><input type="file" id="shIn" hidden multiple>
     <input type="file" id="fIn" multiple hidden${android ? '' : ' accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.brd,.brd2,.bdv,.bvr,.bv,.asc,.cad,.gcd,.cst,.fz,.cae,.tvw,.pcb,.zip,.rar,.7z"'}>
   </div>
   <div id="err" class="err" role="alert" hidden></div>
@@ -62,7 +62,7 @@
         <div class="stage"><canvas tabindex="0" role="img" aria-label="${T('Płyta')}"></canvas><div class="hud"></div></div>
       </section>
       <section class="lib" id="lib" hidden aria-label="${T('Biblioteka')}">
-        <div class="lh"><div class="seg" id="lSrc"><button data-g="0">${T('Komputer')}</button><button data-g="1">GitHub</button></div><input type="search" id="lq" placeholder="${T('Model, numer płyty lub nazwa pliku')}" aria-label="${T('Szukaj w bibliotece')}" autocomplete="off" spellcheck="false"><button class="btn sm" id="lPick">${T('Wybierz folder')}</button><button class="btn sm" id="lRepo">${T('Repozytoria')}</button><button class="btn sm" id="lX">${T('Zamknij')}</button></div>
+        <div class="lh"><div class="seg" id="lSrc"><button data-g="0">${T('Komputer')}</button><button data-g="1">GitHub</button></div><input type="search" id="lq" placeholder="${T('Model, numer płyty lub nazwa pliku')}" aria-label="${T('Szukaj w bibliotece')}" autocomplete="off" spellcheck="false"><button class="btn sm" id="lPick">${T('Wybierz folder')}</button><button class="btn sm" id="lRepo">${T('Repozytoria')}</button><button class="btn sm" id="lShare" hidden>${T('Podziel się')}</button><button class="btn sm" id="lX">${T('Zamknij')}</button></div>
         <div id="lr" class="lr"></div>
       </section>
       <div class="start" id="start">
@@ -583,12 +583,43 @@
     if (src !== 1) return; lib = out; groups = null; showErr(bad); renderLib();
   }
   async function repoDlg() {
-    const l = await secret.get(), f = document.createElement('div'); f.tabIndex = -1; f.className = 'rp'; const draw = () => { f.innerHTML = l.map((g, i) => `<div class="rr"><b>${esc(g.repo)}</b>${g.token ? '<small>token</small>' : ''}<button type="button" class="lk" data-i="${i}">${T('Usuń')}</button></div>`).join('') + `<label>${T('Repozytorium (właściciel/nazwa)')}<input id="rN" autocomplete="off" spellcheck="false" placeholder="jan/schematy"></label><label>${T('Token – tylko dla prywatnego')}<input id="rT" type="password" autocomplete="off"></label><p class="note">${T('Token utwórz na GitHubie jako „fine-grained”, z odczytem (Contents: Read-only) tylko tego jednego repozytorium.')}</p>`; };
+    const l = await secret.get(), f = document.createElement('div'); f.tabIndex = -1; f.className = 'rp'; const draw = () => { f.innerHTML = l.map((g, i) => `<div class="rr"><b>${esc(g.repo)}</b>${g.token ? '<small>token</small>' : ''}<button type="button" class="lk" data-i="${i}">${T('Usuń')}</button></div>`).join('') + `<label>${T('Repozytorium (właściciel/nazwa)')}<input id="rN" autocomplete="off" spellcheck="false" placeholder="jan/schematy"></label><label>${T('Token – tylko dla prywatnego')}<input id="rT" type="password" autocomplete="off"></label><p class="note">${T('Token utwórz na GitHubie jako „fine-grained”, z odczytem (Contents: Read-only) tylko tego jednego repozytorium. Do dzielenia się własnymi schematami daj temu repozytorium zapis (Contents: Read and write).')}</p>`; };
     draw(); f.onclick = (e) => { if (e.target.dataset.i) { l.splice(+e.target.dataset.i, 1); draw(); } };
     Object.defineProperty(f, 'value', { get: () => [$('#rN', f).value, $('#rT', f).value] }); const v = await ask(T('Repozytoria'), T('Program pokaże schematy i płyty z tych repozytoriów. Pliki są czytane prosto z GitHuba i znikają po zamknięciu.'), f); if (v == null) return;
     const repo = v[0].trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$|\/+$/g, ''); if (repo) { if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast(T('Wpisz nazwę w postaci właściciel/nazwa.')); return; } const i = l.findIndex((g) => g.repo.toLowerCase() === repo.toLowerCase()), g = { repo, token: v[1].trim() }; if (i < 0) l.push(g); else l[i] = g; } await secret.set(l); setSrc(1);
   }
-  function setSrc(n) { if (src === 0 && n === 1) disk = [lib, libFrom]; src = n; for (const b of $('#lSrc').children) { b.classList.toggle('on', +b.dataset.g === n); b.setAttribute('aria-pressed', +b.dataset.g === n); } $('#lPick').hidden = n === 1; $('#lRepo').hidden = n !== 1; showErr([]); if (n) openGit(); else { [lib, libFrom] = disk || [null, '']; groups = null; renderLib(); } }
+  function b64(u) { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+  async function ghApi(url, g, body, method) {
+    const h = auth(g.token, 'application/vnd.github+json'); if (body) h['Content-Type'] = 'application/json';
+    let r; try { r = await fetch(url, { method: method || (body ? 'POST' : 'GET'), headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', referrerPolicy: 'no-referrer' }); } catch (e) { throw { status: 0 }; }
+    if (!r.ok) { let m; try { m = (await r.json()).message; } catch (e) { /* bez treści */ } throw { status: r.status, message: m }; }
+    return r.json();
+  }
+  /* wysyłka do WŁASNEGO repozytorium użytkownika (Git Data API: blob → tree → commit → ref) */
+  async function ghUpload(g, files, folder) {
+    const base = 'https://api.github.com/repos/' + enc(g.repo), pre = folder ? folder.replace(/^\/+|\/+$/g, '') + '/' : '';
+    const repo = await ghApi(base, g), br = repo.default_branch || 'main';
+    const ref = await ghApi(base + '/git/ref/heads/' + enc(br), g), parent = ref.object.sha;
+    const head = await ghApi(base + '/git/commits/' + parent, g), tree = [];
+    for (const f of files) { const bl = await ghApi(base + '/git/blobs', g, { content: b64(f.bytes), encoding: 'base64' }); tree.push({ path: pre + f.name, mode: '100644', type: 'blob', sha: bl.sha }); }
+    try { const r = await fetch(base + '/contents/index.json', { headers: auth(g.token, 'application/vnd.github.raw+json'), cache: 'no-store', referrerPolicy: 'no-referrer' }); if (r.ok) { const j = JSON.parse(await r.text()); if (j && Array.isArray(j.files)) { const have = new Set(j.files.map((x) => x.path)); let add = 0; for (const f of files) { const p = pre + f.name; if (!have.has(p)) { j.files.push({ path: p }); add++; } } if (add) { const bl = await ghApi(base + '/git/blobs', g, { content: b64(new TextEncoder().encode(JSON.stringify(j, null, 1) + '\n')), encoding: 'base64' }); tree.push({ path: 'index.json', mode: '100644', type: 'blob', sha: bl.sha }); } } } } catch (e) { /* bez index.json biblioteka i tak znajdzie pliki po drzewie */ }
+    const nt = await ghApi(base + '/git/trees', g, { base_tree: head.tree.sha, tree });
+    const nc = await ghApi(base + '/git/commits', g, { message: T('Dodano schematy przez Schematy by Paker'), tree: nt.sha, parents: [parent] });
+    await ghApi(base + '/git/refs/heads/' + enc(br), g, { sha: nc.sha }, 'PATCH');
+    return 'https://github.com/' + g.repo;
+  }
+  async function shareDlg(files) {
+    const l = (await secret.get()).filter((g) => g.token); if (!l.length) { toast(T('Najpierw dodaj swoje repozytorium z tokenem do zapisu (Repozytoria).')); return repoDlg(); }
+    const f = document.createElement('div'); f.className = 'rp';
+    f.innerHTML = `<label>${T('Repozytorium')}<select id="sR">${l.map((g, i) => `<option value="${i}">${esc(g.repo)}</option>`).join('')}</select></label><label>${T('Folder (opcjonalnie)')}<input id="sF" autocomplete="off" spellcheck="false"></label><div class="rr" style="display:block">${files.map((x) => esc(x.name)).join('<br>')}</div><p class="note">${T('Pliki trafią do Twojego repozytorium na GitHubie. Token musi mieć prawo zapisu (Contents: Read and write). Odpowiadasz za prawa do tego, co udostępniasz.')}</p>`;
+    $('#sF', f).value = (files.find((x) => isDoc(x.name)) || files[0]).name.replace(/\.[^.]+$/, '');
+    Object.defineProperty(f, 'value', { get: () => [+$('#sR', f).value, $('#sF', f).value.trim()] });
+    const v = await ask(T('Podziel się schematem'), T('Wyślij wybrane pliki do swojego repozytorium, żeby inni mieli do nich wgląd.'), f); if (v == null) return;
+    const g = l[v[0]]; toast(T('Wysyłam na GitHub…'));
+    try { await ghUpload(g, files, v[1]); toast(T('Wysłano do {r}', { r: g.repo })); if (src === 1) openGit(); }
+    catch (e) { toast(e.status === 401 || e.status === 403 ? T('Token nie ma prawa zapisu do tego repozytorium.') : e.status === 404 ? T('Nie ma takiego repozytorium albo token nie ma do niego dostępu.') : e.status === 409 || e.status === 422 ? T('GitHub odrzucił wysyłkę. Spróbuj ponownie.') : T('Nie udało się wysłać na GitHub.')); }
+  }
+  function setSrc(n) { if (src === 0 && n === 1) disk = [lib, libFrom]; src = n; for (const b of $('#lSrc').children) { b.classList.toggle('on', +b.dataset.g === n); b.setAttribute('aria-pressed', +b.dataset.g === n); } $('#lPick').hidden = n === 1; $('#lRepo').hidden = n !== 1; $('#lShare').hidden = n !== 1; showErr([]); if (n) openGit(); else { [lib, libFrom] = disk || [null, '']; groups = null; renderLib(); } }
   /* wspólny rdzeń nazwy: „NM-B601 boardview.brd” i „NM-B601_Schematic.pdf” to para */
   const stem = (n) => n.toLowerCase().replace(/\.[^.]+$/, '').replace(/board\s*-?_?view|schematics?|schemat|schem|sch(?![a-z])|\bbrd\b|diagram/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
   function group() {
@@ -611,6 +642,8 @@
   $('#lSrc').onclick = (e) => { const g = e.target.dataset.g; if (g != null && +g !== src) setSrc(+g); }; $('#lRepo').onclick = repoDlg; setSrc(0);
   $('#lX').onclick = () => openLib(false); let lT = 0; $('#lq').oninput = () => { clearTimeout(lT); lT = setTimeout(renderLib, 90); };
   $('#lPick').onclick = async () => { if (desktop) setDesk(await window.paker.library(true)); else $('#dIn').click(); };
+  $('#lShare').onclick = () => { $('#shIn').value = ''; $('#shIn').click(); };
+  $('#shIn').onchange = async (e) => { const l = [...e.target.files].filter((f) => OPENS.test(f.name)); if (!l.length) { if (e.target.files.length) toast(T('Można wysłać tylko schematy i płyty.')); return; } const files = []; for (const f of l) files.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }); shareDlg(files); };
   $('#dIn').onchange = (e) => { const l = [...e.target.files].filter((f) => OPENS.test(f.name)); if (!l.length) { if (e.target.files.length) toast(T('Nic nie znaleziono.')); return; } libFrom = l[0].webkitRelativePath.split('/')[0]; lib = l.map((f) => ({ name: f.name, dir: f.webkitRelativePath.split('/').slice(1, -1).join('/'), size: f.size, bytes: async () => new Uint8Array(await f.arrayBuffer()) })); groups = null; renderLib(); };
   if (android) $('#bLib').hidden = true;
 
