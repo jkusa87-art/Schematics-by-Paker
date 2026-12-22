@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Schematics by Paker"
 !define EXE "Schematics by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.10.1"
+  !define VERSION "0.10.2"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"
@@ -30,6 +30,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "skroty.nsh"
 
 !define MUI_ICON "icon.ico"
 !define MUI_UNICON "icon.ico"
@@ -355,6 +356,7 @@ Section "Uninstall"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}"
   DeleteRegKey HKLM "Software\Classes\Applications\${EXE}"
   DeleteRegKey HKLM "Software\Paker\Schematics"
+  !insertmacro PakerUsunSkroty "$INSTDIR\${EXE}" all
   Delete "$SMPROGRAMS\Schematy by Paker.lnk"
   Delete "$SMPROGRAMS\Schematics by Paker.lnk"
   Delete "$SMPROGRAMS\Schaltpläne by Paker.lnk"
