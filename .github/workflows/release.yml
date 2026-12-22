@@ -34,6 +34,7 @@ jobs:
         run: |
           ./sync.sh
           node tests/test.js
+          node tests/gdrive.js
           for f in shared/*.js web/*.js desktop/*.js; do node --check "$f"; done
   desktop-linux:
     needs: version
@@ -44,8 +45,12 @@ jobs:
         with: { node-version: 22 }
       - name: Build AppImage
         working-directory: desktop
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           npm install
+          node google-client.js
           npm run dist -- --publish never
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: desktop/dist/Schematics-Linux.AppImage, if-no-files-found: error }
@@ -58,8 +63,12 @@ jobs:
         with: { node-version: 22 }
       - name: Build app folder
         working-directory: desktop
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           npm install
+          node google-client.js
           npm run dist:win -- --publish never
       - name: Build installer (NSIS)
         shell: pwsh

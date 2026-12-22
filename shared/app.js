@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const B = window.PakerBoard, RP = window.PakerRepair, RI = window.PakerIdent, I = window.PakerI18n;
-  const desktop = !!window.paker, android = !!window.PakerAndroid;
+  const desktop = !!window.paker, android = !!window.PakerAndroid, gdrive = desktop && window.paker.gdrive;
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const store = {
@@ -38,7 +38,7 @@
       <button data-l="doc">${T('Schemat')}</button><button data-l="split">${T('Obok siebie')}</button><button data-l="board">${T('Płyta')}</button>
     </div>
     <button class="btn sm" id="bSide">${T('Szukaj')}</button>
-    <input type="file" id="mIn" hidden accept=".csv,.txt"><input type="file" id="dIn" hidden webkitdirectory><input type="file" id="shIn" hidden multiple><input type="file" id="pkIn" hidden multiple>
+    <input type="file" id="mIn" hidden accept=".csv,.txt"><input type="file" id="dIn" hidden webkitdirectory><input type="file" id="shIn" hidden multiple><input type="file" id="gdIn" hidden multiple><input type="file" id="pkIn" hidden multiple>
     <input type="file" id="fIn" multiple hidden${android ? '' : ' accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.brd,.brd2,.bdv,.bvr,.bv,.asc,.cad,.gcd,.cst,.fz,.cae,.tvw,.pcb,.zip,.rar,.7z,.schem"'}>
   </div>
   <div id="err" class="err" role="alert" hidden></div>
@@ -63,7 +63,7 @@
         <div class="stage"><canvas tabindex="0" role="img" aria-label="${T('Płyta')}"></canvas><div class="hud"></div></div>
       </section>
       <section class="lib" id="lib" hidden aria-label="${T('Biblioteka')}">
-        <div class="lh"><div class="seg" id="lSrc"><button data-g="0">${T('Komputer')}</button><button data-g="1">GitHub</button><button data-g="2">${T('Linki')}</button></div><input type="search" id="lq" placeholder="${T('Model, numer płyty lub nazwa pliku')}" aria-label="${T('Szukaj w bibliotece')}" autocomplete="off" spellcheck="false"><button class="btn sm" id="lPick">${T('Wybierz folder')}</button><button class="btn sm" id="lRepo">${T('Repozytoria')}</button><button class="btn sm" id="lShare" hidden>${T('Podziel się')}</button><button class="btn sm" id="lLink" hidden>${T('Dodaj link')}</button><button class="btn sm" id="lX">${T('Zamknij')}</button></div>
+        <div class="lh"><div class="seg" id="lSrc"><button data-g="0">${T('Komputer')}</button><button data-g="1">GitHub</button><button data-g="2">${T('Linki')}</button>${gdrive ? `<button data-g="3">${T('Dysk Google')}</button>` : ''}</div><input type="search" id="lq" placeholder="${T('Model, numer płyty lub nazwa pliku')}" aria-label="${T('Szukaj w bibliotece')}" autocomplete="off" spellcheck="false"><button class="btn sm" id="lPick">${T('Wybierz folder')}</button><button class="btn sm" id="lRepo">${T('Repozytoria')}</button><button class="btn sm" id="lShare" hidden>${T('Podziel się')}</button><button class="btn sm" id="lLink" hidden>${T('Dodaj link')}</button><button class="btn sm" id="lSend" hidden>${T('Wyślij pliki')}</button><button class="btn sm" id="lOpen" hidden>${T('Udostępnij folder')}</button><button class="btn sm" id="lX">${T('Zamknij')}</button></div>
         <div id="lr" class="lr"></div>
       </section>
       <div class="start" id="start">
@@ -79,7 +79,7 @@
       <div id="res"></div><div id="info"></div><div id="toc"></div>
     </aside>
   </div>
-  <div class="foot">${T('Wszystko dzieje się lokalnie – nic nie jest wysyłane.')} <a href="https://pakersoft.com/" target="_blank" rel="noopener">${T('Program z rodziny Paker')}</a></div>
+  <div class="foot">${T('Pliki zostają na Twoim urządzeniu, dopóki sam ich nie wyślesz.')} <a href="https://pakersoft.com/" target="_blank" rel="noopener">${T('Program z rodziny Paker')}</a></div>
   <dialog id="dlg"><form method="dialog"><h2></h2><p></p><div class="body"></div><div class="row"><button class="btn pri" value="ok">OK</button><button class="btn" value="" formnovalidate>${T('Anuluj')}</button></div></form></dialog>`;
   $('#lang').onchange = (e) => { store.set('lang', e.target.value); location.reload(); };
 
@@ -654,14 +654,14 @@
   const urlName = (u) => { try { const p = new URL(u).pathname.replace(/\/+$/, ''), n = decodeURIComponent(p.slice(p.lastIndexOf('/') + 1)); return /\.[a-z0-9]+$/i.test(n) ? n : ''; } catch (e) { return ''; } };
   const urlHost = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'link'; } };
   /* na komputerze pobiera główny proces (bez CORS), w przeglądarce/Androidzie zwykły fetch */
-  async function fetchUrl(u) { if (desktop && window.paker.net) { const r = await window.paker.net(u); if (!r || r.status !== 200 || !r.bytes) throw { code: 'net', status: r && r.status }; return r.bytes instanceof Uint8Array ? r.bytes : new Uint8Array(r.bytes); } return pull(u); }
+  async function fetchUrl(u) { if (desktop && window.paker.net) { const r = await window.paker.net(u); if (!r || r.status !== 200 || !r.bytes) throw { code: 'net', status: r && r.status }; const b = r.bytes instanceof Uint8Array ? r.bytes : new Uint8Array(r.bytes); b.sent = r.name || ''; return b; } return pull(u); }
   async function openLinks() {
     const list = await links.get(), out = [], bad = []; lib = []; libFrom = T('Linki'); groups = null; $('#lr').innerHTML = `<p class="note">${T('Pobieram listę…')}</p>`;
     for (const it of list) { const url = it.url; try {
       const bytes = await fetchUrl(url), isJson = /\.json($|[?#])/i.test(url) || bytes[0] === 0x7b; let man = null;
       if (isJson) try { man = JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { man = null; }
-      if (man && Array.isArray(man.files)) { for (const f of man.files) { const raw = f && (f.path || f.url); if (typeof raw !== 'string') continue; const fu = /^https?:/i.test(raw) ? toDirect(raw) : new URL(raw, url).href, nm = urlName(fu) || raw.split('/').pop(); if (!OPENS.test(nm)) continue; out.push({ name: nm, dir: man.title || urlHost(url), size: 0, bytes: () => fetchUrl(fu) }); } }
-      else { const nm = urlName(url); if (!nm || !OPENS.test(nm)) { bad.push(urlHost(url) + ': ' + T('Pod tym adresem nie ma schematu ani płyty.')); continue; } out.push({ name: nm, dir: urlHost(url), size: bytes.length, bytes: async () => bytes }); }
+      if (man && Array.isArray(man.files)) { for (const f of man.files) { const raw = f && (f.path || f.url); if (typeof raw !== 'string') continue; const fu = /^https?:/i.test(raw) ? toDirect(raw) : new URL(raw, url).href, nm = (typeof f.name === 'string' && f.name) || urlName(fu) || raw.split('/').pop(); if (!OPENS.test(nm)) continue; out.push({ name: nm, dir: man.title || urlHost(url), size: 0, bytes: () => fetchUrl(fu) }); } }
+      else { const nm = urlName(url) || bytes.sent; if (!nm || !OPENS.test(nm)) { bad.push(urlHost(url) + ': ' + T('Pod tym adresem nie ma schematu ani płyty.')); continue; } out.push({ name: nm, dir: urlHost(url), size: bytes.length, bytes: async () => bytes }); }
     } catch (e) { bad.push(urlHost(url) + ': ' + (e.status === 404 ? T('Nie ma takiego pliku pod tym adresem.') : T('Nie udało się pobrać spod adresu: {u}', { u: urlHost(url) }))); } }
     if (src !== 2) return; lib = out; groups = null; showErr(bad); renderLib();
   }
@@ -673,7 +673,49 @@
     const v = await ask(T('Publiczne linki'), T('Dodaj adresy, spod których program ma czytać schematy. Pliki nie są kopiowane — czytane są wprost z sieci.'), f); if (v == null) return;
     const raw = (v || '').trim(); if (raw) { if (!/^https?:\/\//i.test(raw)) { toast(T('To nie jest poprawny adres.')); return; } const url = toDirect(raw); if (!l.some((g) => g.url === url)) l.push({ url }); } await links.set(l); setSrc(2);
   }
-  function setSrc(n) { if (src === 0 && n !== 0) disk = [lib, libFrom]; src = n; for (const b of $('#lSrc').children) { b.classList.toggle('on', +b.dataset.g === n); b.setAttribute('aria-pressed', +b.dataset.g === n); } $('#lPick').hidden = n !== 0; $('#lRepo').hidden = n !== 1; $('#lShare').hidden = n !== 1; $('#lLink').hidden = n !== 2; showErr([]); if (n === 1) openGit(); else if (n === 2) openLinks(); else { [lib, libFrom] = disk || [null, '']; groups = null; renderLib(); } }
+  /* ====================== biblioteka: Dysk Google (tylko komputer) ====================== */
+  let gdUser = '', gdState = 'load';
+  const gdWhy = (c) => (c === 'client' ? T('Google nie rozpoznaje tego identyfikatora klienta.') : c === 'auth' ? T('Sesja Google wygasła. Zaloguj się ponownie.') : c === 'login' ? T('Nie udało się zalogować do Google.') : c === 'full' ? T('Brak miejsca na Dysku Google.') : T('Nie udało się połączyć z Dyskiem Google.'));
+  async function gd(...a) { const r = await gdrive(...a); if (r.error) throw { code: r.error }; return r.ok; }
+  function drawDrive(r) {
+    const p = (t) => { const e = document.createElement('p'); e.className = 'note'; e.textContent = t; r.appendChild(e); return e; }, b = (t, f, c) => { const e = document.createElement('button'); e.className = c || 'btn pri sm'; e.textContent = t; e.onclick = f; return e; };
+    if (gdState === 'load') { p(T('Pobieram listę…')); return; }
+    if (gdState === 'wait') { p(T('Dokończ logowanie w przeglądarce…')).append(' ', b(T('Anuluj'), () => gdrive('cancel'), 'lk')); return; }
+    if (gdState === 'net') { p('').append(b(T('Spróbuj ponownie'), openDrive)); return; }
+    p(T('Program założy na Twoim Dysku folder „{n}” i będzie w nim trzymał wysłane schematy. Ma dostęp tylko do plików, które sam tam wysłał.', { n: NAME }));
+    if (gdState === 'client') { p(T('Potrzebny jest identyfikator klienta z Google Cloud: typ „Aplikacja na komputer”, włączone Google Drive API.')); p('').append(b(T('Wpisz identyfikator klienta'), clientDlg)); return; }
+    p('').append(b(T('Zaloguj się do Google'), loginDrive), ...(gdState === 'own' ? [' ', b(T('Wpisz identyfikator klienta'), clientDlg, 'btn sm')] : []));
+  }
+  async function openDrive() {
+    gdUser = ''; gdState = 'load'; lib = []; libFrom = T('Dysk Google'); groups = null; $('#lSend').hidden = $('#lOpen').hidden = true; showErr([]); renderLib();
+    let out = [], user = '', state = 'login', bad = [];
+    try { const s = await gd('status'); if (!s.client) state = 'client'; else if (!s.user) state = s.builtin ? 'login' : 'own'; else { out = (await gd('list')).filter((f) => OPENS.test(f.name)).map((f) => ({ name: f.name, dir: '', size: f.size, bytes: () => gd('read', f.id) })); user = s.user; } } catch (e) { state = e.code === 'auth' ? 'login' : e.code === 'client' ? 'client' : 'net'; bad = [gdWhy(e.code)]; }
+    if (src !== 3) return; gdUser = user; gdState = state; lib = out; groups = null; $('#lSend').hidden = $('#lOpen').hidden = !user; showErr(bad); renderLib();
+  }
+  async function loginDrive() {
+    gdState = 'wait'; showErr([]); renderLib(); let bad = '';
+    try { await gd('login', T('Zalogowano. Możesz wrócić do programu.')); } catch (e) { if (e.code !== 'cancel') bad = gdWhy(e.code); }
+    if (src === 3) { await openDrive(); if (bad && src === 3) showErr([bad]); }
+  }
+  async function clientDlg() {
+    const f = document.createElement('div'); f.tabIndex = -1; f.className = 'rp'; f.innerHTML = '<label>Client ID<input id="gI" autocomplete="off" spellcheck="false" placeholder="….apps.googleusercontent.com"></label><label>Client secret<input id="gS" type="password" autocomplete="off"></label>';
+    Object.defineProperty(f, 'value', { get: () => [$('#gI', f).value, $('#gS', f).value] });
+    const v = await ask(T('Identyfikator klienta Google'), T('Potrzebny jest identyfikator klienta z Google Cloud: typ „Aplikacja na komputer”, włączone Google Drive API.'), f); if (v == null) return;
+    try { await gd('client', v[0], v[1]); openDrive(); } catch (e) { toast(T('To nie jest poprawny identyfikator klienta.')); }
+  }
+  async function sendDrive(files) { toast(T('Wysyłam na Dysk Google…')); $('#lSend').disabled = true; try { await gd('send', files, NAME); toast(T('Wysłano na Dysk Google')); if (src === 3) await openDrive(); } catch (e) { if (src === 3) { if (e.code === 'auth') await openDrive(); showErr([gdWhy(e.code)]); } else toast(gdWhy(e.code)); } $('#lSend').disabled = false; }
+  async function shareDrive() {
+    const warn = T('Każdy, kto dostanie link, zobaczy wszystkie pliki z tego folderu, także wysłane później. Odpowiadasz za prawa do tego, co udostępniasz.'), b = $('#lOpen'); b.disabled = true;
+    try {
+      let a = await gd('shared');
+      if (!a) { const f = document.createElement('div'); f.tabIndex = -1; f.className = 'rp'; if (await ask(T('Udostępnij folder'), warn, Object.assign(f, { value: 1 })) == null) return; a = await gd('share', NAME); }
+      const f = document.createElement('div'); f.tabIndex = -1; f.className = 'rp'; f.value = 1;
+      f.innerHTML = [['index', T('Adres dla programu – do wklejenia w „Linki”')], ['folder', T('Folder w przeglądarce')]].map(([k, t]) => `<p class="note">${t}</p><div class="rr"><b>${esc(a[k])}</b><button type="button" class="lk" data-c="${k}">${T('Kopiuj adres')}</button></div>`).join('') + `<p class="note"><button type="button" class="lk" data-x="1">${T('Przestań udostępniać')}</button></p>`;
+      let stop = false; f.onclick = (e) => { const d = e.target.dataset; if (d.c) copyText(a[d.c]); else if (d.x) { stop = true; $('#dlg').close(); } };
+      await ask(T('Udostępnij folder'), warn, f); if (stop) { await gd('unshare'); toast(T('Folder nie jest już udostępniony.')); }
+    } catch (e) { if (e.code === 'auth') await openDrive(); showErr([gdWhy(e.code)]); } finally { b.disabled = false; }
+  }
+  function setSrc(n) { if (src === 0 && n !== 0) disk = [lib, libFrom]; src = n; for (const b of $('#lSrc').children) { b.classList.toggle('on', +b.dataset.g === n); b.setAttribute('aria-pressed', +b.dataset.g === n); } $('#lPick').hidden = n !== 0; $('#lRepo').hidden = n !== 1; $('#lShare').hidden = n !== 1; $('#lLink').hidden = n !== 2; $('#lSend').hidden = $('#lOpen').hidden = true; if (gdrive && n !== 3) gdrive('cancel'); showErr([]); if (n === 1) openGit(); else if (n === 2) openLinks(); else if (n === 3) openDrive(); else { [lib, libFrom] = disk || [null, '']; groups = null; renderLib(); } }
   /* wspólny rdzeń nazwy: „NM-B601 boardview.brd” i „NM-B601_Schematic.pdf” to para */
   const stem = (n) => n.toLowerCase().replace(/\.[^.]+$/, '').replace(/board\s*-?_?view|schematics?|schemat|schem|sch(?![a-z])|\bbrd\b|diagram/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
   function group() {
@@ -685,15 +727,17 @@
   function openGroup(g) { const asc = g.brd.filter((f) => /\.asc$/i.test(f.name)), b = asc.length ? lib.filter((f) => f.dir === asc[0].dir && /\.asc$/i.test(f.name)) : g.brd.slice(0, 1), d = g.doc.slice().sort((x, y) => y.size - x.size).slice(0, 1); addFiles(d.concat(b)); }
   function openLib(on) { $('#lib').hidden = !on; $('#bLib').setAttribute('aria-pressed', on); $('#start').hidden = on || !!docs.length; if (on) { groups = null; renderLib(); if (lib) $('#lq').focus(); } }
   function renderLib() {
-    const r = $('#lr'); r.innerHTML = ''; if (!lib) { r.innerHTML = `<p class="note">${T('Wskaż folder ze schematami i płytami. Program znajdzie pliki także w podfolderach i połączy schemat z płytą po nazwie.')}</p>`; return; } if (!groups) group();
+    const r = $('#lr'); r.innerHTML = ''; if (src === 3 && !gdUser) { drawDrive(r); return; } if (!lib) { r.innerHTML = `<p class="note">${T('Wskaż folder ze schematami i płytami. Program znajdzie pliki także w podfolderach i połączy schemat z płytą po nazwie.')}</p>`; return; } if (!groups) group();
     const q = $('#lq').value.trim().toLowerCase().split(/\s+/).filter(Boolean), hit = groups.filter((g) => q.every((w) => g.s.includes(w))), info = document.createElement('p'); info.className = 'note'; info.textContent = (libFrom ? libFrom + ' · ' : '') + T('Pozycje: {n}', { n: hit.length }); r.appendChild(info);
+    if (src === 3) { const b = document.createElement('button'); b.className = 'lk'; b.textContent = T('Wyloguj'); b.onclick = async () => { await gdrive('logout'); if (src === 3) openDrive(); }; info.append(' · ', T('Zalogowano: {u}', { u: gdUser }), ' · ', b); if (!lib.length) { const e = document.createElement('p'); e.className = 'note'; e.textContent = T('Na Dysku nie ma jeszcze schematów. Użyj „Wyślij pliki”.'); r.appendChild(e); } }
     for (const g of hit.slice(0, 300)) { const e = document.createElement('button'); e.className = 'it'; e.innerHTML = `<span><b>${esc(g.name)}</b><small class="path">${esc(g.dir || '')}</small></span><span class="kinds">${g.doc.length ? `<i class="kd"></i>${T('Schemat')}` : ''} ${g.brd.length ? `<i class="kb"></i>${T('Płyta')}` : ''}</span>`; e.onclick = () => openGroup(g); r.appendChild(e); }
     if (hit.length > 300) { const m = document.createElement('p'); m.className = 'note'; m.textContent = T('Wpisz więcej, żeby zawęzić listę.'); r.appendChild(m); }
   }
   const fromDesk = (l) => l.map((f) => ({ name: f.name, dir: f.dir, size: f.size, bytes: async () => { const x = await window.paker.read(f.id); if (!x) throw { code: 'gone' }; return new Uint8Array(x); } }));
   const setDesk = (o) => { if (!o || src) return; lib = fromDesk(o.files); libFrom = o.name; groups = null; if (!$('#lib').hidden) renderLib(); };
   $('#bLib').onclick = async () => { const on = $('#lib').hidden; openLib(on); if (on && !lib && !src && desktop) setDesk(await window.paker.library(false)); };
-  $('#lSrc').onclick = (e) => { const g = e.target.dataset.g; if (g != null && +g !== src) setSrc(+g); }; $('#lRepo').onclick = repoDlg; $('#lLink').onclick = linkDlg; setSrc(0);
+  $('#lSrc').onclick = (e) => { const g = e.target.dataset.g; if (g != null && +g !== src) setSrc(+g); }; $('#lRepo').onclick = repoDlg; $('#lLink').onclick = linkDlg; $('#lOpen').onclick = shareDrive; $('#lSend').onclick = () => { $('#gdIn').value = ''; $('#gdIn').click(); }; setSrc(0);
+  $('#gdIn').onchange = async (e) => { const l = [...e.target.files].filter((f) => OPENS.test(f.name) && f.size <= MAX_FILE), files = []; if (!l.length) { if (e.target.files.length) toast(T('Można wysłać tylko schematy i płyty.')); return; } for (const f of l) files.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }); sendDrive(files); };
   $('#lX').onclick = () => openLib(false); let lT = 0; $('#lq').oninput = () => { clearTimeout(lT); lT = setTimeout(renderLib, 90); };
   $('#lPick').onclick = async () => { if (desktop) setDesk(await window.paker.library(true)); else $('#dIn').click(); };
   $('#lShare').onclick = () => { $('#shIn').value = ''; $('#shIn').click(); };

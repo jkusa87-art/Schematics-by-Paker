@@ -3,6 +3,7 @@ const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
+const gdrive = require('./gdrive.js');
 
 /* Interfejs działa pod własnym adresem app://paker/ (nie file://), żeby moduły i wątek pdf.js miały zwykłe zasady bezpieczeństwa strony. */
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
@@ -53,6 +54,14 @@ async function mateOf(p) {
   return m ? path.join(path.dirname(p), m) : null;
 }
 
+/* nazwa pliku z nagłówka Content-Disposition (link z Dysku nie ma jej w adresie) */
+function sentName(h) {
+  const x = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(h || ''); if (x) try { return decodeURIComponent(x[1].trim()); } catch { /* zły zapis */ }
+  const m = /filename\s*=\s*"([^"]*)"/i.exec(h || '') || /filename\s*=\s*([^;]+)/i.exec(h || ''); return m ? Buffer.from(m[1].trim(), 'latin1').toString('utf8') : '';
+}
+/* identyfikator programu w Google: wkładany przy budowaniu wydania (sekrety repozytorium); bez niego wpisuje go użytkownik */
+const builtinClient = () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'google-client.json'), 'utf8')); } catch { return null; } };
+
 /* tytuł okna w języku systemu (14 języków, inaczej angielski) – strona i tak ustawia go po wybraniu języka */
 function appTitle() {
   try { const I = require(path.join(__dirname, 'app', 'i18n.js')); return I.APP_NAMES[I.pick('', [app.getLocale()])]; }
@@ -101,7 +110,31 @@ else {
   /* pobieranie z publicznego adresu w głównym procesie — bez ograniczeń CORS przeglądarki (tylko https, z limitem rozmiaru) */
   ipcMain.handle('net', async (e, url) => {
     if (!trusted(e) || typeof url !== 'string' || !/^https:\/\//i.test(url)) return { status: 0 };
-    try { const r = await net.fetch(url, { redirect: 'follow' }); if (!r.ok) return { status: r.status }; const ab = await r.arrayBuffer(); if (ab.byteLength > MAX) return { status: 413 }; return { status: 200, bytes: new Uint8Array(ab) }; } catch { return { status: 0 }; }
+    const page = (r) => /^text\/html/i.test(r.headers.get('content-type') || '');
+    try {
+      let r = await net.fetch(url, { redirect: 'follow' });
+      /* duży plik na Dysku Google: zamiast pliku przychodzi strona „nie sprawdzono pod kątem wirusów” */
+      const u = new URL(url), id = u.hostname === 'drive.google.com' && u.pathname === '/uc' && u.searchParams.get('id');
+      if (r.ok && id && page(r)) r = await net.fetch('https://drive.usercontent.google.com/download?' + new URLSearchParams({ id, export: 'download', confirm: 't' }), { redirect: 'follow' });
+      if (!r.ok) return { status: r.status }; if (page(r)) return { status: 415 }; /* strona logowania albo podglądu, nie plik */
+      if (+r.headers.get('content-length') > MAX) return { status: 413 };
+      const ab = await r.arrayBuffer(); if (ab.byteLength > MAX) return { status: 413 }; return { status: 200, name: sentName(r.headers.get('content-disposition')), bytes: new Uint8Array(ab) };
+    } catch { return { status: 0 }; }
+  });
+  /* Dysk Google – strona dostaje tylko wynik albo kod błędu, nigdy token */
+  let gd = null;
+  const drive = () => gd || (gd = gdrive({ fetch: (u, i) => net.fetch(u, i), open: (u) => shell.openExternal(u), client: builtinClient(), max: MAX, load: () => { try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(conf('gdrive.bin')))); } catch { return {}; } }, save: (v) => { if (safeStorage.isEncryptionAvailable()) try { fs.writeFileSync(conf('gdrive.bin'), safeStorage.encryptString(JSON.stringify(v))); } catch { /* zostaje do zamknięcia programu */ } } }));
+  const text = (v, n) => typeof v === 'string' && v.length <= n;
+  const GD = {
+    status: () => drive().status(), cancel: () => drive().cancel(), logout: () => drive().logout(), list: () => drive().list(), shared: () => drive().shared(), unshare: () => drive().unshare(),
+    client: (id, key) => text(id, 300) && text(key, 300) && drive().client(id, key),
+    login: async (done) => { await drive().login(text(done, 300) ? done : 'OK'); if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); } },
+    read: (id) => drive().read(String(id)), share: (name) => drive().share(text(name, 100) ? name : 'Schematics by Paker'),
+    send: (list, name) => { const l = (Array.isArray(list) ? list : []).filter((f) => f && text(f.name, 200) && EXT.test(f.name) && f.bytes instanceof Uint8Array && f.bytes.length <= MAX).slice(0, 200).map((f) => ({ name: path.basename(f.name), bytes: f.bytes })); return drive().send(l, text(name, 100) ? name : 'Schematics by Paker'); },
+  };
+  ipcMain.handle('gdrive', async (e, what, ...a) => {
+    if (!trusted(e) || !Object.hasOwn(GD, what)) return { error: 'net' };
+    try { return { ok: await GD[what](...a) }; } catch (x) { return { error: x.code || 'net' }; }
   });
   ipcMain.handle('library', async (e, pick) => {
     if (!trusted(e)) return null; let root = readConf('library.json', {}).root;

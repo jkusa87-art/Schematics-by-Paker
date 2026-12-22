@@ -23,6 +23,7 @@ Pliki spakowane w ZIP, RAR i 7z otwierają się bez rozpakowywania. Format jest 
 - **Rozpoznanie układu:** po kliknięciu kości program podaje jej prawdopodobną rolę (ładowarka, przetwornica 3/5 V, VRM procesora, KBC, mostek…) z sieci dookoła, a w zakładce „Układ” podpowiada po oznaczeniu wpisanym z kości.
 - **Znaczenie nazwy sieci:** przy +3VALW, SUSP# czy RSMRST# program podaje napięcie i stan, w którym powinno być obecne.
 - **Biblioteka:** wskazujesz folder albo repozytorium na GitHubie (także prywatne, z tokenem tylko do odczytu). Program przeszukuje podfoldery i łączy schemat z płytą po nazwie. Repo przygotujesz skryptem tools/build-index.js — zrobi index.json i README.md z tabelą pokrycia. Pliki z GitHuba są czytane do pamięci i nie są zapisywane na dysku. Wbudowany katalog zawiera tylko projekty na otwartych licencjach.
+- **Dysk Google (Windows, Linux):** po zalogowaniu program trzyma wysłane schematy w swoim folderze na Twoim Dysku i może udostępnić go jednym linkiem. Widzi tylko pliki, które sam wysłał.
 - **Sieć w skrócie:** układy, kondensatory do masy i elementy, przez które sieć prowadzi dalej.
 - **Obie strony płyty naraz**, lista zasilań, notatki, ciemny schemat, 14 języków.
 
@@ -36,7 +37,7 @@ Pliki spakowane w ZIP, RAR i 7z otwierają się bez rozpakowywania. Format jest 
 Kółko lub szczypanie – powiększanie (datasheet w pionie: kółko przewija, z Ctrl powiększa), przeciąganie – przesuwanie, `Page Up/Down` – strony, `Ctrl+F` – szukaj, `F3` lub `N` – następne wystąpienie, spacja – druga strona płyty, `B` – obie strony naraz, `R` – obrót płyty, `F` – dopasuj, `Esc` – wyczyść zaznaczenie.
 
 ## Prywatność
-Pliki są czytane lokalnie i nigdzie nie są wysyłane. Z GitHubem program łączy się tylko po wybraniu GitHuba w bibliotece. Przycisk „Szukaj datasheetu w internecie” otwiera wyszukiwarkę z nazwą układu.
+Pliki są czytane lokalnie i zostają na urządzeniu, dopóki sam ich nie wyślesz. Szczegóły: PRIVACY.md. Z GitHubem program łączy się tylko po wybraniu GitHuba w bibliotece. Przycisk „Szukaj datasheetu w internecie” otwiera wyszukiwarkę z nazwą układu.
 
 ## Uruchomienie
 - Komputer: `cd desktop && npm install && npm run sync && npm start`
@@ -46,6 +47,6 @@ Pliki są czytane lokalnie i nigdzie nie są wysyłane. Z GitHubem program łąc
 - Przykład i grafiki: `python3 tools/make-sample.py`, `python3 tools/make-art.py`
 
 ## Wydanie
-Wypchnij tag `vX.Y.Z` — workflow zbuduje instalator Windows (`Schematics-Windows.exe`), AppImage i APK (po dodaniu kluczy podpisu).
+Wypchnij tag `vX.Y.Z` — workflow zbuduje instalator Windows (`Schematics-Windows.exe`), AppImage i APK (po dodaniu kluczy podpisu). Sekrety repozytorium `GOOGLE_CLIENT_ID` i `GOOGLE_CLIENT_SECRET` (klient „Aplikacja na komputer”, włączone Drive API, ekran zgody w trybie produkcyjnym) wkładają do wydania logowanie do Dysku Google.
 
 Licencja: GPL v3 (LICENSE.txt). Składniki innych autorów: THIRD-PARTY-NOTICES.txt.

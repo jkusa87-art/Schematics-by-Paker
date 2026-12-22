@@ -1,6 +1,6 @@
 {
   "name": "schematics-by-paker",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Schematics by Paker — schematic and board in one window",
   "main": "main.js",
   "author": "jkusa87-art",
@@ -21,6 +21,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "gdrive.js",
+      "google-client.json",
       "app/**/*",
       "build/icon.png",
       "icon.png"

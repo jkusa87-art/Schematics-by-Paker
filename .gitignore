@@ -12,3 +12,4 @@ web/*
 !web/sw.js
 !web/manifest.webmanifest
 __pycache__/
+desktop/google-client.json

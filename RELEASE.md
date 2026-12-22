@@ -1,3 +1,12 @@
+## Schematics by Paker 0.10.0
+
+- **Dysk Google w bibliotece (Windows i Linux).** Nowe źródło „Dysk Google”: logujesz się w swojej przeglądarce, a program zakłada na Twoim Dysku własny folder. Przyciskiem „Wyślij pliki” wrzucasz do niego schematy i płyty, a potem otwierasz je prosto z listy. Plik o tej samej nazwie zostaje podmieniony.
+- **Udostępnianie jednym linkiem.** „Udostępnij folder” daje adres do wklejenia w źródle „Linki” – druga osoba widzi całą listę bez konta i bez logowania. Udostępnianie można w każdej chwili wyłączyć.
+- Program ma dostęp tylko do plików, które sam wysłał na Dysk (zakres `drive.file`). Plików wrzuconych na Dysk ręcznie nie zobaczy.
+- Logowanie wymaga identyfikatora klienta Google. Jeśli wydanie go nie zawiera, program poprosi o jego wpisanie.
+- **Poprawka:** link do pojedynczego pliku na Dysku Google dodany w „Linki” był odrzucany, bo jego adres nie zawiera nazwy pliku. Program czyta teraz nazwę z odpowiedzi serwera, a strony logowania nie bierze już za plik.
+- Nowe napisy w 14 językach.
+
 ## Schematics by Paker 0.9.0
 
 - **Biblioteka z dowolnego publicznego linku.** Nowe źródło „Linki" obok „Komputer" i „GitHub". Wklejasz adres i program czyta schematy wprost z sieci — bez kopiowania u nas. Może to być bezpośredni link do pliku albo link do `index.json` ze spisem (wtedy masz całą przeglądalną bibliotekę spod jednego adresu). Linki „do udostępniania" z Dysku Google, Dropbox i GitHuba są automatycznie zamieniane na bezpośrednie.
