@@ -199,5 +199,10 @@
     return o;
   }
   function diff(a, b) { if (a.length !== b.length) return { size: true }; let n = 0, first = -1; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { if (!n) first = i; n++; } return { n, first }; }
-  return { N, S, SIG, TYP, PINS, explain, num, calc, bios, diff };
+  /* mapa regionów z deskryptora Intela – do składania wsadu z dwóch odczytów */
+  function regionMap(b) { const sig = [16, 0].find((p) => u32(b, p) === 0x0ff0a55a); if (sig == null) return null; const fr = (u32(b, sig + 4) >>> 16 & 255) << 4, out = []; ['Descriptor', 'BIOS', 'ME', 'GbE', 'PDR'].forEach((n, i) => { const r = u32(b, fr + i * 4), a = (r & 0x7fff) * 4096, e = ((r >>> 16 & 0x7fff) + 1) * 4096; if (r === 0xffffffff || e <= a || (a === 0 && i)) return; out.push({ n, a, e, cut: e > b.length }); }); return out.length ? out : null; }
+  function sameMap(x, y) { if (!x || !y || x.length !== y.length) return false; for (let i = 0; i < x.length; i++) if (x[i].n !== y[i].n || x[i].a !== y[i].a || x[i].e !== y[i].e) return false; return true; }
+  /* złóż wsad: zacznij od pliku a, a wskazane regiony weź z pliku b. Tylko dla dwóch odczytów tej samej kości. */
+  function assemble(a, b, pick) { const ma = regionMap(a); if (a.length !== b.length || !sameMap(ma, regionMap(b)) || ma.some((r) => r.cut)) return null; const out = new Uint8Array(a); for (const r of ma) if (pick && pick[r.n] === 'b') out.set(b.subarray(r.a, r.e), r.a); return out; }
+  return { N, S, SIG, TYP, PINS, explain, num, calc, bios, diff, regionMap, sameMap, assemble };
 });

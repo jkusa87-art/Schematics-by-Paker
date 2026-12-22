@@ -1,4 +1,5 @@
-## Schematics by Paker 0.5.0
+## Schematics by Paker 0.6.0
 
-- **Własne repo ze schematami.** Skrypt tools/build-index.js przechodzi Twój folder, paruje schemat z płytą po nazwie i zapisuje index.json oraz README.md z tabelą pokrycia. Wgrywasz folder na GitHub i dodajesz w Bibliotece → GitHub → Repozytoria (publiczne lub prywatne, token tylko do odczytu).
-- Program czyta index.json, jeśli jest — dzięki temu unosi też duże repozytoria, w których lista plików nie mieści się w jednym zapytaniu do GitHuba.
+- **Składanie wsadu BIOS z dwóch odczytów.** W panelu Naprawa → BIOS wczytujesz dwa odczyty tej samej kości, a program pokazuje mapę regionów (Descriptor, BIOS, ME, GbE) i pozwala wybrać dla każdego z osobna, z którego pliku ma pochodzić. To typowa naprawa po nieudanej aktualizacji: ME lub deskryptor bierzesz z dobrego wsadu, a BIOS z numerem seryjnym i klucz zostawiasz z oryginału (albo odwrotnie). Zapisujesz gotowy plik.
+- Program składa tylko dwa odczyty tej samej kości (ten sam rozmiar i układ) i odmawia, gdy region wykracza poza plik — nie zrobi wadliwego wsadu.
+- Wszystko liczone na urządzeniu; plik nigdzie nie jest wysyłany.

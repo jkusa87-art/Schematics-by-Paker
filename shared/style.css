@@ -201,3 +201,8 @@ i.kb{background:var(--hot);border-radius:50%}
 .help .qlab{display:block;margin:4px 12px 0}.help .qlab input{width:100%;padding:7px 10px}
 .mk{padding:7px 12px;border-bottom:1px solid var(--line)}.mk b{font-weight:600}.mk small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
 #hMarkOut{margin-top:6px}
+
+.asm{margin:8px 12px 0}
+.ar2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.ar2 b{font-weight:600}.ar2 small{display:block;color:var(--mut);font-size:12px}
+.ar2 .seg{flex:none}.ar2 .seg button{min-width:34px}
