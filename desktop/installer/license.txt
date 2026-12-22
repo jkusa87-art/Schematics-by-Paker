@@ -1,13 +1,13 @@
-﻿Schematics by Paker – Copyright © 2026 jkusa87-art
+﻿Schematy by Paker – Copyright © 2026 PakerSoft (pakersoft.com)
 
 PL: Schematy by Paker jest darmowym, wolnym oprogramowaniem na licencji GNU GPL v3 (pełny tekst poniżej).
-Możesz go używać bezpłatnie w domu, w firmie, w szkole i w urzędzie. Program nie wyświetla reklam i nie zbiera danych.
+Możesz go używać bezpłatnie w domu, w firmie, w szkole i w urzędzie. Program nie wyświetla reklam z zewnątrz i nie zbiera danych.
 Nazwa i logo programu nie są objęte licencją GPL – przeróbki muszą używać własnej nazwy.
 EN: Schematics by Paker is free software licensed under the GNU GPL v3 (full text below).
 You may use it free of charge at home, at work, at school and in public offices.
 The program's name and logo are not covered by the GPL – modified versions must use a different name.
-Kod źródłowy / Source code: https://github.com/jkusa87-art
-Biblioteki / Libraries: PDF.js (Apache-2.0, Mozilla Foundation), OpenBoardView (MIT, Chloridite and contributors – opis formatów boardview / boardview format knowledge).
+Kod źródłowy / Source code: https://github.com/jkusa87-art/Schematics-by-Paker
+Składniki obce / Third-party components: PDF.js (Apache-2.0) oraz wiedza o formatach z projektów OpenBoardView i EagleView (MIT) – pełna lista w THIRD-PARTY-NOTICES.txt; AndroidX Core i WebKit (Apache-2.0), Electron (MIT). Program nie zawiera schematów chronionych prawem autorskim ani kluczy do plików FZ i XZZ.
 
 ------------------------------------------------------------
 
