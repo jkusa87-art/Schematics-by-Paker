@@ -27,25 +27,29 @@
     "zh": "笔记本电脑原理图、数据手册和点位图查看器（PDF, BRD, BDV, BVR, CAD, ASC, CST, FZ, TVW）。在原理图中点击元件，程序会在电路板上显示它，反之亦然。"
   },
   "platforms": {
-    "pl": "Windows · Linux · przeglądarka",
-    "en": "Windows · Linux · web",
-    "de": "Windows · Linux · Web",
-    "fr": "Windows · Linux · web",
-    "es": "Windows · Linux · web",
-    "it": "Windows · Linux · web",
-    "pt": "Windows · Linux · web",
-    "nl": "Windows · Linux · web",
-    "cs": "Windows · Linux · prohlížeč",
-    "sk": "Windows · Linux · prehliadač",
-    "uk": "Windows · Linux · браузер",
-    "ru": "Windows · Linux · браузер",
-    "tr": "Windows · Linux · tarayıcı",
-    "zh": "Windows · Linux · 网页版"
+    "pl": "Windows · Android · Linux · przeglądarka",
+    "en": "Windows · Android · Linux · web",
+    "de": "Windows · Android · Linux · Web",
+    "fr": "Windows · Android · Linux · web",
+    "es": "Windows · Android · Linux · web",
+    "it": "Windows · Android · Linux · web",
+    "pt": "Windows · Android · Linux · web",
+    "nl": "Windows · Android · Linux · web",
+    "cs": "Windows · Android · Linux · prohlížeč",
+    "sk": "Windows · Android · Linux · prehliadač",
+    "uk": "Windows · Android · Linux · браузер",
+    "ru": "Windows · Android · Linux · браузер",
+    "tr": "Windows · Android · Linux · tarayıcı",
+    "zh": "Windows · Android · Linux · 网页版"
   },
   "downloads": {
     "linux": "Schematics-Linux.AppImage"
   },
   "category": "narzedzia",
+  "android": {
+    "package": "io.github.jkusa87art.schematics",
+    "asset": "Schematics-Android.apk"
+  },
   "names": {
     "pl": "Schematy by Paker",
     "en": "Schematics by Paker",
@@ -63,20 +67,20 @@
     "zh": "原理图 by Paker"
   },
   "tagline": {
-    "pl": "schemat i płyta w jednym oknie",
-    "en": "schematic and board in one window",
-    "de": "Schaltplan und Platine in einem Fenster",
-    "fr": "schéma et carte dans une seule fenêtre",
-    "es": "esquema y placa en una sola ventana",
-    "it": "schema e scheda in un'unica finestra",
-    "pt": "esquema e placa em uma só janela",
-    "nl": "schema en printplaat in één venster",
-    "cs": "schéma a deska v jednom okně",
-    "sk": "schéma a doska v jednom okne",
-    "uk": "схема і плата в одному вікні",
-    "ru": "схема и плата в одном окне",
-    "tr": "şema ve kart tek pencerede",
-    "zh": "原理图与电路板同窗查看"
+    "pl": "schemat i płyta w jednym oknie (wersja testowa)",
+    "en": "schematic and board in one window (test version)",
+    "de": "Schaltplan und Platine in einem Fenster (Testversion)",
+    "fr": "schéma et carte dans une seule fenêtre (version de test)",
+    "es": "esquema y placa en una sola ventana (versión de prueba)",
+    "it": "schema e scheda in un'unica finestra (versione di prova)",
+    "pt": "esquema e placa em uma só janela (versão de teste)",
+    "nl": "schema en printplaat in één venster (testversie)",
+    "cs": "schéma a deska v jednom okně (testovací verze)",
+    "sk": "schéma a doska v jednom okne (testovacia verzia)",
+    "uk": "схема і плата в одному вікні (тестова версія)",
+    "ru": "схема и плата в одном окне (тестовая версия)",
+    "tr": "şema ve kart tek pencerede (test sürümü)",
+    "zh": "原理图与电路板同窗查看（测试版）"
   },
   "description": {
     "pl": "Przeglądarka schematów laptopów, datasheetów i płyt boardview (PDF, BRD, BDV, BVR, CAD, ASC, CST, FZ, TVW). Kliknij element na schemacie, a program pokaże go na płycie – i odwrotnie.",
@@ -94,6 +98,6 @@
     "tr": "Dizüstü bilgisayar şemaları, veri sayfaları ve boardview dosyaları için görüntüleyici (PDF, BRD, BDV, BVR, CAD, ASC, CST, FZ, TVW). Şemada bir parçaya tıklayın, program onu kartta gösterir – ve tersi.",
     "zh": "笔记本电脑原理图、数据手册和点位图查看器（PDF, BRD, BDV, BVR, CAD, ASC, CST, FZ, TVW）。在原理图中点击元件，程序会在电路板上显示它，反之亦然。"
   },
-  "section": "narzedzia",
+  "section": "testowe",
   "anim": "https://pakersoft.com/img/schematics-anim.webp"
 }
