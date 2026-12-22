@@ -1,7 +1,7 @@
 /* Schematics by Paker — schemat (PDF) i płyta (boardview) obok siebie. Komputer, Android, strona. */
 (function () {
   'use strict';
-  const B = window.PakerBoard, RP = window.PakerRepair, I = window.PakerI18n;
+  const B = window.PakerBoard, RP = window.PakerRepair, RI = window.PakerIdent, I = window.PakerI18n;
   const desktop = !!window.paker, android = !!window.PakerAndroid;
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -470,7 +470,7 @@
       renderToc(); return;
     }
     const { part, net, pin } = sel, d = doc.doc, side = (s) => (s === B.TOP ? T('Góra') : s === B.BOTTOM ? T('Dół') : T('Obie strony')); let x = `<div class="sh"><b>${esc(sel.name)}</b>${btn('iCopy', T('Kopiuj'), IC.copy)}</div>`;
-    if (part) x += `<p class="meta">${T('Element')} · ${side(part.side)}${part.info ? ' · ' + esc(part.info) : ''}</p>`; else if (net) x += `<p class="meta">${T('Sieć')} · ${T('Nóżki: {n}', { n: net.pins.length })}${net.nails.length ? ' · ' + T('Punkty pomiarowe: {n}', { n: net.nails.length }) : ''}</p>`; else if (brd.doc) x += `<p class="meta">${T('Nie ma tego na płycie.')}</p>`;
+    if (part) { x += `<p class="meta">${T('Element')} · ${side(part.side)}${part.info ? ' · ' + esc(part.info) : ''}</p>`; const ir = brd.doc && RI.role(part, brd.doc.b); if (ir) x += `<p class="role">${esc(ir.r[LANG === 'pl' ? 0 : 1])}${ir.chips.length ? ` · <small>${LANG === 'pl' ? 'typowo' : 'typical'}: ${esc(ir.chips.slice(0, 3).join(', '))}</small>` : ''}</p>`; } else if (net) x += `<p class="meta">${T('Sieć')} · ${T('Nóżki: {n}', { n: net.pins.length })}${net.nails.length ? ' · ' + T('Punkty pomiarowe: {n}', { n: net.nails.length }) : ''}</p>`; else if (brd.doc) x += `<p class="meta">${T('Nie ma tego na płycie.')}</p>`;
     if (!part) { const m = RP.explain(sel.name); if (m) x += `<p class="mean">${esc(m.t ? m.t[LANG === 'pl' ? 0 : 1] : [m.v ? String(m.v).replace('.', LANG === 'en' || LANG === 'zh' ? '.' : ',') + ' V' : '', { main: T('Główna gałąź zasilania'), rtc: 'RTC', s5: T('Zawsze obecne (S5)'), s3: T('Także w uśpieniu (S3)'), s0: T('Tylko po włączeniu (S0)') }[m.s] || ''].filter(Boolean).join(' · '))}</p>`; }
     if (d && d.kind === 'pdf') x += `<div class="hits"><span>${hits.length ? T('W schemacie: {n}', { n: (hit >= 0 ? hit + 1 + ' / ' : '') + hits.length }) + (hit >= 0 ? ` <small>${T('Strona')} ${hits[hit].p + 1}</small>` : '') : d.done < d.pages.length ? T('Czytam strony: {a} z {b}', { a: d.done, b: d.pages.length }) : d.chars ? T('Nie ma tego w schemacie.') : T('Ten schemat to skan bez tekstu, więc nie da się w nim szukać.')}</span>${hits.length ? btn('hP', T('Poprzednie'), IC.prev) + btn('hN', T('Następne'), IC.next) : ''}</div>`;
     const dev = part ? part.info.split(' · ')[0] : !net && /[A-Z]/i.test(sel.name) && /\d/.test(sel.name) && sel.name.length > 4 ? sel.name : ''; if (dev) x += `<button class="btn sm" id="iDs">${T('Szukaj datasheetu w internecie')}</button>`;

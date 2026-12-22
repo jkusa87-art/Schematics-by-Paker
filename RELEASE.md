@@ -1,7 +1,7 @@
-## Schematics by Paker 0.3.0
+## Schematics by Paker 0.4.0
 
-- **Naprawa:** nowy panel prowadzi krok po kroku przez typowe usterki laptopów (i PS3) i podaje nazwy sieci z otwartego schematu lub płyty. Są też obliczenia, ściąga ze złączami oraz sprawdzanie wsadu BIOS: dwa odczyty, model, klucz Windows, adres MAC.
-- **Schematy z GitHuba:** biblioteka czyta pliki prosto z repozytorium, także prywatnego, i nie zapisuje ich na dysku. W środku jest katalog otwartych projektów.
-- **RAR i 7z** otwierają się bez rozpakowywania.
-- Przy sieci widać jej napięcie i to, kiedy powinna być obecna.
-- Działa wyszukiwanie w schematach z przesuniętymi literami (np. LA-8861P) i otwieranie drugiej odmiany BDV (np. LA-5892P).
+- **Rozpoznanie układu:** kliknij kość na płycie, a program z sieci dookoła poda jej prawdopodobną rolę — ładowarka, przetwornica główna 3/5 V, VRM procesora lub grafiki, przetwornica pamięci, KBC, mostek, podświetlenie, audio, LAN. Sprawdzone na prawdziwych płytach (ładowarka trafiana po sieciach BQSRN/ACN/ACDRV itd.).
+- **Podpowiedź po oznaczeniu:** w panelu Naprawa → Układ wpisujesz kod odczytany z kości, a program podpowiada typowy układ i ostrzega o pułapkach (np. „8205” na małej obudowie to MOSFET, nie sterownik).
+- **Katalog otwartych schematów** poszerzony o BeagleBone Black (CC BY-SA 4.0).
+
+Z 0.3.0: panel naprawy krok po kroku, biblioteka z GitHuba, RAR i 7z, sprawdzanie wsadu BIOS.

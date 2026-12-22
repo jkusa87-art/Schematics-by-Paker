@@ -154,5 +154,16 @@
     "hardware/boards/glasgow/revD1/output/schematics.pdf"
    ]
   ]
+ },
+ {
+  "repo": "beagleboard/beaglebone-black",
+  "ref": "c7bbdb9676c0cacc8dd9a2f656ee2dab34d98fca",
+  "license": "CC BY-SA 4.0",
+  "files": [
+   [
+    "BeagleBone Black schematic.pdf",
+    "BBB-SCH.pdf"
+   ]
+  ]
  }
 ]

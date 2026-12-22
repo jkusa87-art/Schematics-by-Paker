@@ -3,13 +3,13 @@ window.PakerHelp = function (A) {
   'use strict';
   const R = window.PakerRepair, { T, esc, store, el } = A, L = (p) => p[A.LANG === 'pl' ? 0 : 1], U = (pl, en) => (A.LANG === 'pl' ? pl : en);
   let tab = 'sym', open = null, dump = null;
-  const TABS = [['sym', U('Objawy', 'Symptoms')], ['calc', U('Obliczenia', 'Calculations')], ['pins', U('Ściąga', 'Reference')], ['bios', 'BIOS']];
+  const TABS = [['sym', U('Objawy', 'Symptoms')], ['calc', U('Obliczenia', 'Calculations')], ['chip', U('Układ', 'Chip')], ['pins', U('Ściąga', 'Reference')], ['bios', 'BIOS']];
   const key = () => 'fix:' + (A.key() || '');
   const fmt = (x) => (!isFinite(x) ? '–' : Number(x.toPrecision(4)).toLocaleString(A.LANG, { maximumFractionDigits: 4 })), ohm = (x) => (!isFinite(x) ? '–' : x >= 1e6 ? fmt(x / 1e6) + ' MΩ' : x >= 1e3 ? fmt(x / 1e3) + ' kΩ' : x > 0 && x < 0.1 ? fmt(x * 1e3) + ' mΩ' : fmt(x) + ' Ω');
   function render() {
     el.innerHTML = `<div class="hh"><b>${esc(T('Naprawa'))}</b><button class="btn sm" id="hX">${esc(T('Zamknij'))}</button></div><div class="seg hs">${TABS.map(([k, t]) => `<button data-t="${k}" aria-pressed="${k === tab}" class="${k === tab ? 'on' : ''}">${esc(t)}</button>`).join('')}</div><div class="hb"></div>`;
     el.querySelector('#hX').onclick = () => A.close(); el.querySelector('.hs').onclick = (e) => { if (e.target.dataset.t) { tab = e.target.dataset.t; render(); el.scrollTop = 0; } };
-    ({ sym, calc, pins, bios })[tab](el.querySelector('.hb'));
+    ({ sym, calc, chip, pins, bios })[tab](el.querySelector('.hb'));
   }
   /* ---------- objawy ---------- */
   function sym(h) {
@@ -33,6 +33,14 @@ window.PakerHelp = function (A) {
     ];
     h.innerHTML = `<h3>${U('Typowa rezystancja do masy (bez zasilania)', 'Typical resistance to ground (power off)')}</h3><table class="ref"><tbody>${R.TYP.map(([a, b]) => `<tr><td>${esc(L(a))}</td><td>${esc(L(b))}</td></tr>`).join('')}</tbody></table><p class="note">${U('To wartości orientacyjne. Najpewniejsze jest porównanie z taką samą, dobrą płytą.', 'These are rough values. Comparing with the same good board is the most reliable.')}</p>` + F.map(([k, t, f]) => `<fieldset data-f="${k}"><legend>${esc(t)}</legend>${f.map(([l, v]) => `<label><span>${esc(l)}</span><input value="${v}" autocomplete="off" spellcheck="false" maxlength="12"></label>`).join('')}<output></output></fieldset>`).join('');
     for (const [k, , , fn] of F) { const b = h.querySelector(`[data-f="${k}"]`), i = [...b.querySelectorAll('input')], up = () => { b.querySelector('output').innerHTML = fn(...i.map((x) => x.value)); }; b.oninput = up; up(); }
+  }
+  /* ---------- rozpoznanie układu ---------- */
+  function chip(h) {
+    const I = window.PakerIdent;
+    h.innerHTML = `<p class="note">${U('Kliknij układ na płycie, a po prawej program poda jego prawdopodobną rolę z sieci dookoła. Tu możesz też wpisać oznaczenie odczytane z kości.', 'Click a chip on the board and its likely role (from the surrounding nets) appears on the right. You can also type the code printed on the chip here.')}</p><label class="qlab"><input id="hMark" placeholder="${U('Oznaczenie z układu, np. bq24780, 8205, RT8205', 'Chip marking, e.g. bq24780, 8205, RT8205')}" autocomplete="off" spellcheck="false"></label><div id="hMarkOut"></div><h3>${U('Jak rozpoznać rozwiązanie po elementach obok', 'How to recognise the circuit from nearby parts')}</h3>${I.ROLES.filter((z) => z.spot).map((z) => `<details><summary>${esc(z.r[A.LANG === 'pl' ? 0 : 1])}</summary><p>${esc(z.spot[A.LANG === 'pl' ? 0 : 1])}</p>${z.chips && z.chips.length ? `<p class="note">${U('Typowe układy', 'Typical chips')}: ${esc(z.chips.join(', '))}</p>` : ''}</details>`).join('')}<p class="note">${U('To podpowiedź — zawsze potwierdź oznaczeniem na kości i układem nóżek.', 'This is a hint — always confirm with the marking on the chip and its pinout.')}</p>`;
+    const out = h.querySelector('#hMarkOut'), inp = h.querySelector('#hMark');
+    const run = () => { const r = I.search(inp.value); out.innerHTML = inp.value.trim().length < 2 ? '' : r.length ? r.map((m) => `<div class="mk"><b>${esc(m[1])}</b> — ${esc(m[2][A.LANG === 'pl' ? 0 : 1])}${m[3] ? `<small>${esc(m[3][A.LANG === 'pl' ? 0 : 1])}</small>` : ''}</div>`).join('') : `<p class="note">${U('Nie mam tego w podpowiedziach. Wpisz oznaczenie w wyszukiwarkę datasheetów.', 'Not in the hints. Search for the marking in a datasheet search engine.')}</p>`; };
+    inp.oninput = run; run();
   }
   /* ---------- ściąga ---------- */
   function pins(h) { h.innerHTML = R.PINS.map((c) => `<details><summary>${esc(L(c.t))}</summary><table class="ref"><tbody>${c.p.map((r) => `<tr>${r.map((x) => `<td>${esc(Array.isArray(x) ? L(x) : A.LANG === 'pl' ? x : x.replace(/(\d),(\d)/g, '$1.$2'))}</td>`).join('')}</tr>`).join('')}</tbody></table>${c.n ? `<p class="note">${esc(L(c.n))}</p>` : ''}</details>`).join(''); }
