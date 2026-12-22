@@ -1,13 +1,7 @@
-## Schematics by Paker 0.2.0
+## Schematics by Paker 0.2.1
 
-**Nowe**
-- Pomiary przy sieciach: dioda, napięcie i rezystancja, obok wartości z dobrej płyty. Różnice widać od razu na płycie. Zapis i odczyt w pliku CSV.
-- Biblioteka: wskaż folder, a program znajdzie pliki w podfolderach i połączy schemat z płytą po nazwie.
-- Otwierasz jeden plik z pary, program sam dobiera drugi z tego samego folderu.
-- Obie strony płyty naraz (klawisz B).
-- Skrót sieci: układy, kondensatory do masy i elementy, przez które sieć prowadzi dalej. Do tego lista zasilań.
-- Nowe formaty: TVW oraz XZZ (z własnym kluczem). Archiwa ZIP otwierają się bez rozpakowywania.
-- Ostatnio otwierane pliki na ekranie startowym.
+- Sieci zapisane na płycie ze ścieżką arkusza (`/URTS1`) łączą się teraz z nazwą na schemacie (`URTS1`).
+- Instalator jest przed każdym wydaniem sprawdzany na Windowsie: instalacja, otwarcie schematu z płytą i odinstalowanie.
+- Odczyt BRD sprawdzony na 15 płytach z otwartych projektów, łącznie 5999 nóżek.
 
-**Poprawione**
-- Pliki BVR w wersji 3 z bezwzględnym położeniem nóżek.
+Nowości z wersji 0.2: pomiary z porównaniem do dobrej płyty, biblioteka plików z łączeniem schematu i płyty, obie strony naraz, skrót sieci, formaty TVW i XZZ, pliki ZIP.

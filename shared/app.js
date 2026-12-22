@@ -282,7 +282,7 @@
     }
   }
   let idxT = 0;
-  function onIndexed(d) { if (doc.doc !== d) return; clearTimeout(idxT); idxT = setTimeout(() => { if (doc.doc !== d) return; if (sel) { const keep = hits[hit]; findExact(sel.name); hit = keep ? hits.findIndex((h) => h.p === keep.p && near(h.q, keep.q)) : -1; if (hit < 0 && hits.length && sel.jump) showHit(0); doc.redraw(); renderInfo(); } if (!$('#res').hidden) search(); }, d.done === d.pages.length ? 0 : 120); }
+  function onIndexed(d) { if (doc.doc !== d) return; clearTimeout(idxT); idxT = setTimeout(() => { if (doc.doc !== d) return; if (sel) { const keep = hits[hit]; sel.seek(); hit = keep ? hits.findIndex((h) => h.p === keep.p && near(h.q, keep.q)) : -1; if (hit < 0 && hits.length && sel.jump) showHit(0); doc.redraw(); renderInfo(); } if (!$('#res').hidden) search(); }, d.done === d.pages.length ? 0 : 120); }
   const near = (a, b) => a && b && Math.abs(a[0][0] - b[0][0]) < 1 && Math.abs(a[0][1] - b[0][1]) < 1;
 
   /* ====================== płyta ====================== */
@@ -403,12 +403,15 @@
     if (!hits.length) return; hit = (i + hits.length) % hits.length; const h = hits[hit], d = doc.doc, o = d.pages[h.p], x = (h.q[0][0] + h.q[2][0]) / 2 + o.x, y = (h.q[0][1] + h.q[2][1]) / 2 + o.y, f = doc.pageFit(h.p), th = Math.hypot(h.q[0][0] - h.q[3][0], h.q[0][1] - h.q[3][1]) || 6;
     const s = Math.min(Math.max(d.view.s, f.s, Math.min(13 / th, f.s * 4)), f.s * 12); doc.go({ s, ox: doc.W / 2 - x * s, oy: doc.H / 2 - y * s }); renderInfo();
   }
+  /* „/URTS1” na płycie i „URTS1” na schemacie to ta sama sieć (ścieżka arkusza przed nazwą) */
+  const leaf = (k) => k.slice(k.lastIndexOf('/') + 1);
+  function netOf(b, k) { const n = b.nets.get(k); if (n) return n; if (!b.leaf) { b.leaf = new Map(); for (const [q, v] of b.nets) { const l = leaf(q); if (l && l !== q) b.leaf.set(l, b.leaf.has(l) ? null : v); } } return b.leaf.get(k) || null; }
   function select(name, o) {
     o = o || {}; showSearch(false);
     if (!name) { doc.hud.textContent = brd.hud.textContent = ''; sel = null; hits = []; hit = -1; doc.redraw(); brd.redraw(); renderInfo(); return; }
     const b = brd.doc && brd.doc.b, k = name.toUpperCase(); sel = { name, board: brd.doc, part: null, net: null, pin: null };
-    if (b) { sel.part = o.part || (o.as === 'net' ? null : b.partMap.get(k)) || null; sel.net = sel.part ? null : b.nets.get(k) || null; sel.pin = o.pin || null; if (sel.pin && sel.part && !sel.pin.nc) sel.net = b.nets.get(sel.pin.net.toUpperCase()) || null; }
-    findExact(name); hit = -1; const link = prefs.link || o.from === 'list';
+    if (b) { sel.part = o.part || (o.as === 'net' ? null : b.partMap.get(k)) || null; sel.net = sel.part ? null : netOf(b, k); sel.pin = o.pin || null; if (sel.pin && sel.part && !sel.pin.nc) sel.net = b.nets.get(sel.pin.net.toUpperCase()) || null; }
+    const seek = () => { findExact(name); if (!hits.length && leaf(k) && leaf(k) !== k) findExact(leaf(k)); }; sel.seek = seek; seek(); hit = -1; const link = prefs.link || o.from === 'list';
     if (o.from === 'doc') { hit = hits.findIndex((h) => h.p === o.page && h.q === o.q); if (link && b && (sel.part || sel.net)) brd.show(sel); } else { if (o.from !== 'board' && b) brd.show(sel); if (link) { sel.jump = true; if (hits.length) showHit(0); } }
     doc.redraw(); brd.redraw(); renderInfo();
     /* na telefonie panel boczny jest schowany, więc skrót pokazujemy na rysunku */

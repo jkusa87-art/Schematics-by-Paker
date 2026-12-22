@@ -103,6 +103,9 @@ const ascFmt = () => [...Array(8).fill('nagłówek'), ...OUT.map((p) => p.map(in
 
   const s = await B.parse('sample-board.brd', new Uint8Array(fs.readFileSync(path.join(__dirname, '../shared/sample-board.brd')))); assert.ok(s.parts.length === 79 && s.partMap.get('U1').pins.length === 440);
 
+  /* prawdziwa płyta zapisana niezależnym eksporterem (Glasgow, 0BSD) */
+  const gl = await B.parse('glasgow.brd', new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures/glasgow.brd')))); assert.strictEqual(gl.pins.length, 1130); assert.ok(gl.nets.size > 100 && gl.parts.every((p) => p.pins.length));
+
   /* tłumaczenia: komplet, bez pustych, z tymi samymi zmiennymi */
   const vars = (t) => (t.match(/\{\w+\}/g) || []).sort().join(), src = fs.readFileSync(path.join(__dirname, '../shared/app.js'), 'utf8');
   for (const m of src.matchAll(/T\('((?:[^'\\]|\\.)*)'/g)) assert.ok(I.D[m[1]], 'brak tłumaczenia: ' + m[1]);

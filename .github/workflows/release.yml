@@ -75,6 +75,27 @@ jobs:
           Pop-Location
           Copy-Item "desktop\installer\Schematics-Setup-$env:VERSION.exe" Schematics-Windows.exe
           Copy-Item Schematics-Windows.exe "Schematics-Setup-$env:VERSION.exe"
+      - name: Install, run and uninstall on Windows
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath .\Schematics-Windows.exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          npm install --no-save --no-package-lock --prefix smoke playwright-core
+          if ($LASTEXITCODE -ne 0) { throw 'npm failed' }
+          $env:NODE_PATH = "$PWD\smoke\node_modules"
+          node tests/windows-smoke.js
+          if ($LASTEXITCODE -ne 0) { throw 'smoke test failed' }
+          $k = Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerSchematics'
+          $dir = $k.InstallLocation
+          Start-Process -FilePath "$dir\Odinstaluj.exe" -ArgumentList '/S' -Wait
+          for ($i = 0; $i -lt 60 -and (Test-Path "$dir\Schematics by Paker.exe"); $i++) { Start-Sleep 1 }
+          Start-Sleep 3
+          if (Test-Path "$dir\Schematics by Paker.exe") { throw 'program still installed' }
+          if (Test-Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerSchematics') { throw 'uninstall entry left' }
+          if (Test-Path $dir) { Get-ChildItem -Recurse $dir | Select-Object -First 20 FullName; throw 'files left after uninstall' }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: windows-screenshot, path: windows-smoke.png, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "Schematics-*.exe", if-no-files-found: error }
   android:

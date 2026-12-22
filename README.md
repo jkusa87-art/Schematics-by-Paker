@@ -26,7 +26,7 @@ Pliki spakowane w ZIP otwierają się bez rozpakowywania. Format jest rozpoznawa
 ## Ograniczenia (uczciwie)
 - Nieobsługiwane: Allegro BRD i Altium. Program je rozpoznaje i mówi o tym wprost.
 - W programie nie ma kluczy do plików FZ i XZZ.
-- Odczyt TVW i XZZ sprawdzono na plikach zbudowanych według opisu formatu, nie na dużym zbiorze prawdziwych płyt.
+- Odczyt TVW i XZZ sprawdzono tylko na plikach zbudowanych według opisu formatu, nie na dużym zbiorze prawdziwych płyt.
 - Większość formatów boardview nie zawiera wymiarów pól, więc wielkość nóżek i obrysy elementów są wyliczane z ich rozstawu.
 
 ## Obsługa
@@ -39,7 +39,7 @@ Pliki są czytane lokalnie i nigdzie nie są wysyłane. Przycisk „Szukaj datas
 - Komputer: `cd desktop && npm install && npm run sync && npm start`
 - Strona: `./sync.sh`, potem dowolny serwer HTTP w folderze `web/`
 - Android: `./sync.sh && cd android && gradle assembleDebug` (JDK 17 + Android SDK)
-- Testy: `node tests/test.js`
+- Testy: `node tests/test.js`; przed każdym wydaniem GitHub instaluje program na Windowsie, otwiera w nim schemat z płytą i go odinstalowuje (`tests/windows-smoke.js`)
 - Przykład i grafiki: `python3 tools/make-sample.py`, `python3 tools/make-art.py`
 
 ## Wydanie
