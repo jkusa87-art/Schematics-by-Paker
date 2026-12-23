@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, protocol, net, safeStorage } = require('electron');
 const { execFile } = require('child_process');
 const path = require('path');
+const saveDir = require('./paker-folder')('Schematy', 'Schematics'); // Pobrane/Paker/<nazwa>, do zmiany w ustawieniach
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const gdrive = require('./gdrive.js');
@@ -144,6 +145,7 @@ else {
   });
 
   app.whenReady().then(() => {
+    saveDir.downloads(session.defaultSession);
     protocol.handle('app', (req) => {
       const u = new URL(req.url), f = path.normalize(path.join(ROOT, decodeURIComponent(u.pathname)));
       if (u.host !== 'paker' || !f.startsWith(ROOT + path.sep)) return new Response('', { status: 404 });

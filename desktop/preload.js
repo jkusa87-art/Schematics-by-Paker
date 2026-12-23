@@ -11,3 +11,4 @@ contextBridge.exposeInMainWorld('paker', {
   winkey: process.platform === 'win32' ? () => ipcRenderer.invoke('winkey') : null,
   opened: (list) => ipcRenderer.invoke('opened', Array.from(list, (f) => webUtils.getPathForFile(f))),
 });
+contextBridge.exposeInMainWorld('pakerFolder', (a) => ipcRenderer.invoke('paker-folder', a));
