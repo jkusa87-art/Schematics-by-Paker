@@ -107,7 +107,7 @@ Pliki są czytane lokalnie i zostają na urządzeniu, dopóki sam ich nie wyśle
 - Strona: `./sync.sh`, potem dowolny serwer HTTP w folderze `web/`
 - Android: `./sync.sh && cd android && gradle assembleDebug` (JDK 17 + Android SDK)
 - Testy: `node tests/test.js`; przed każdym wydaniem GitHub instaluje program na Windowsie, otwiera w nim schemat z płytą i go odinstalowuje (`tests/windows-smoke.js`)
-- Przykład i grafiki: `python3 tools/make-sample.py`, `python3 tools/make-art.py`
+- Przykład i grafiki: `python3 tools/make-sample.py`; ikona i instalator: klatki `art/ikona-*.webp`
 
 ## Wydanie
 Wypchnij tag `vX.Y.Z` — workflow zbuduje instalator Windows (`Schematics-Windows.exe`), AppImage i APK (po dodaniu kluczy podpisu). Sekrety repozytorium `GOOGLE_CLIENT_ID` i `GOOGLE_CLIENT_SECRET` (klient „Aplikacja na komputer”, włączone Drive API, ekran zgody w trybie produkcyjnym) wkładają do wydania logowanie do Dysku Google.

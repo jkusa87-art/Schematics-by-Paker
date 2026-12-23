@@ -1,5 +1,5 @@
-## Schematics by Paker 0.10.4
+## Schematics by Paker 0.10.5
 
-Okno ustawień wygląda tak samo we wszystkich programach Paker: „System”, „Jasny”, „Ciemny”, a pod nimi „Język systemu” (domyślnie) i 14 języków z flagami. Napisy nie są ucinane.
+Nowa ikona i animacja: w programie, w skrótach i w instalatorze.
 
-The settings window now looks the same in all Paker programs: “System”, “Light”, “Dark”, then “System language” (default) and 14 languages with flags. Labels are no longer cut off.
+New icon and animation: in the program, shortcuts and installer.
