@@ -1,7 +1,7 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, protocol, net, safeStorage } = require('electron');
 const { execFile } = require('child_process');
 const path = require('path');
-const saveDir = require('./paker-folder')('Schematy', 'Schematics'); // Pobrane/Paker/<nazwa>, do zmiany w ustawieniach
+const saveDir = require('./paker-folder')('Schematy', 'Schematics'); // Pulpit/Paker/<nazwa>, do zmiany w ustawieniach
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const gdrive = require('./gdrive.js');
