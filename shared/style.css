@@ -206,3 +206,23 @@ i.kb{background:var(--hot);border-radius:50%}
 .ar2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
 .ar2 b{font-weight:600}.ar2 small{display:block;color:var(--mut);font-size:12px}
 .ar2 .seg{flex:none}.ar2 .seg button{min-width:34px}
+/* >>> telefon trzymany bokiem – standard Paker, wspolne/poziom.py */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) {
+  header { height: 44px !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; padding-left: 10px !important; flex-wrap: nowrap !important; gap: 9px; align-items: center; }
+  header img.logo { width: 30px !important; height: 30px !important; flex: none; }
+  header h1 { font-size: 15px !important; line-height: 1.2 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header small, header .brand p { font-size: 11px !important; line-height: 1.2 !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header > div:not(.sp):not(#paker-bar) { min-width: 0; }
+  .foot { display: none !important; }
+
+  header > div:not(.sp):not(#paker-bar) { max-width: 180px; }
+  .tools { position: fixed !important; z-index: 40; top: 0; right: 60px; max-width: calc(100vw - 302px); height: 44px; padding: 0 !important; margin: 0; border: 0 !important; background: none !important; display: flex; flex-wrap: nowrap !important; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  html:has(#paker-fav) .tools { right: 104px; max-width: calc(100vw - 346px); }
+  .tools > * { flex: none; white-space: nowrap; }
+  .tools .mtab { height: 34px; padding: 0 11px !important; margin: 0 !important; border-radius: 8px !important; border: 1px solid transparent !important; }
+  .tools .mtab.on { background: var(--panel2, var(--card2, rgba(128,128,128,.18))) !important; border-color: var(--line, transparent) !important; }
+  .tools .mtab::after, .tools .mtab::before { display: none !important; }
+  #start:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 26px; align-content: center; width: 100%; max-width: 900px; padding: 10px 20px; }
+  #start > * { grid-column: 1; } #start > dl { grid-column: 2; grid-row: 1 / 4; align-self: center; margin: 0; border-top: 0; padding: 0; } #start > #recent { grid-column: 1 / -1; } #start h2 { margin: 0; font-size: 20px; } #start p { margin: 8px 0; }
+}
+/* <<< telefon trzymany bokiem */
