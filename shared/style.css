@@ -225,4 +225,12 @@ i.kb{background:var(--hot);border-radius:50%}
   #start:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 26px; align-content: center; width: 100%; max-width: 900px; padding: 10px 20px; }
   #start > * { grid-column: 1; } #start > dl { grid-column: 2; grid-row: 1 / 4; align-self: center; margin: 0; border-top: 0; padding: 0; } #start > #recent { grid-column: 1 / -1; } #start h2 { margin: 0; font-size: 20px; } #start p { margin: 8px 0; }
 }
+@media (max-width: 640px) and (min-height: 481px) {
+  header { min-height: 0 !important; padding: 5px 12px !important; gap: 10px; }
+  header img.logo { width: 32px !important; height: 32px !important; }
+  header h1 { font-size: 16px !important; line-height: 1.2 !important; margin: 0 !important; }
+  header small, header .brand p { font-size: 11.5px !important; line-height: 1.2 !important; margin: 0 !important; }
+  .tabsbar { padding: 4px 10px 0 !important; } .tabsbar .mtab { padding: 6px 10px !important; }
+}
+
 /* <<< telefon trzymany bokiem */
