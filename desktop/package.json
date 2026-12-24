@@ -1,6 +1,6 @@
 {
   "name": "schematics-by-paker",
-  "version": "0.10.12",
+  "version": "0.10.13",
   "description": "Schematics by Paker — schematic and board in one window",
   "main": "main.js",
   "author": "jkusa87-art",
