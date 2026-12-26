@@ -23,6 +23,8 @@ jobs:
           [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           grep -F "?: '$v'" android/app/build.gradle
           grep -F "!define VERSION \"$v\"" desktop/installer/schematics.nsi
+          grep -F '"Publisher" "pakersoft.com"' desktop/installer/schematics.nsi
+          grep -F 'VIAddVersionKey "CompanyName" "PakerSoft"' desktop/installer/schematics.nsi
           publish=false
           if [[ "$GITHUB_REF" == refs/tags/* || "$GITHUB_REF" == refs/heads/wydaj-v* ]]; then
             [[ "$GITHUB_REF_NAME" == "v$v" || "$GITHUB_REF_NAME" == "wydaj-v$v" ]]

@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Schematics by Paker"
 !define EXE "Schematics by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.10.17"
+  !define VERSION "0.10.18"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"
@@ -23,7 +23,7 @@ VIAddVersionKey "FileDescription" "Instalator ${APPNAME}"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Copyright © 2026 jkusa87-art – licencja GPL v3"
-VIAddVersionKey "CompanyName" "Paker"
+VIAddVersionKey "CompanyName" "PakerSoft"
 
 !include "MUI2.nsh"
 !include "x64.nsh"
@@ -313,7 +313,7 @@ Section "Program" SecMain
   WriteRegStr HKLM "${UNINSTKEY}" "DisplayName" "$(APPTITLE)"
   WriteRegStr HKLM "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\${EXE},0"
   WriteRegStr HKLM "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKLM "${UNINSTKEY}" "Publisher" "Jacek Kusa"
+  WriteRegStr HKLM "${UNINSTKEY}" "Publisher" "pakersoft.com"
   WriteRegStr HKLM "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Odinstaluj.exe"'
   WriteRegStr HKLM "${UNINSTKEY}" "QuietUninstallString" '"$INSTDIR\Odinstaluj.exe" /S'
