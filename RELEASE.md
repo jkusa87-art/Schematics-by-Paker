@@ -1,5 +1,5 @@
-## Schematics by Paker 0.10.17
+## Schematics by Paker 0.10.19
 
-Na telewizorze klawiatura ekranowa otwiera się dopiero po naciśnięciu OK na polu tekstowym, a zaznaczenie zaczyna się od treści, nie od górnej belki.
+W ustawieniach jest przycisk „Jak to działa”. Otwiera krótką, animowaną instrukcję programu w Twoim języku (potrzebny jest internet).
 
-On a TV the on-screen keyboard opens only after pressing OK on a text field, and the selection starts with the content instead of the top bar.
+Settings now have a “How it works” button. It opens a short animated guide to the program in your language (internet required).
