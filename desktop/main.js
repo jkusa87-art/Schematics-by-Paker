@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, protocol, net, safeStorage } = require('electron');
+require('./menu-pol.js'); // Wklej pod prawym przyciskiem
 const { execFile } = require('child_process');
 const path = require('path');
 const saveDir = require('./paker-folder')('Schematy', 'Schematics'); // Pulpit/Paker/<nazwa>, do zmiany w ustawieniach
