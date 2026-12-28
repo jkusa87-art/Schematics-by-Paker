@@ -39,7 +39,7 @@ jobs:
           node tests/gdrive.js
           for f in shared/*.js web/*.js desktop/*.js; do node --check "$f"; done
       - name: Zdjęcie układu w Chromium
-        run: npm install --prefix "$RUNNER_TEMP/pw" --no-save --ignore-scripts playwright-core@1.51.1 && PW="$RUNNER_TEMP/pw/node_modules/playwright-core" CHROME="$(command -v google-chrome)" node tests/photo.js
+        run: npm install --prefix "$RUNNER_TEMP/pw" --no-save --ignore-scripts playwright-core@1.63.0 && PW="$RUNNER_TEMP/pw/node_modules/playwright-core" CHROME="$(command -v google-chrome)" node tests/photo.js
   desktop-linux:
     needs: version
     runs-on: ubuntu-latest
