@@ -25,6 +25,7 @@ Always the latest version. Free, no account needed.
 | System | File |
 |---|---|
 | **Windows 10 and 11** | [`Schematics-Windows.exe`](https://github.com/jkusa87-art/Schematics-by-Paker/releases/latest/download/Schematics-Windows.exe) |
+| **Windows 7, 8.1 and 32-bit computers** (test version) | [`Schematics-Windows7.exe`](https://github.com/jkusa87-art/Schematics-by-Paker/releases/latest/download/Schematics-Windows7.exe) – not checked on a real Windows 7 |
 | **Android** | [`Schematics-Android.apk`](https://github.com/jkusa87-art/Schematics-by-Paker/releases/latest/download/Schematics-Android.apk) |
 | **Linux** | [`Schematics-Linux.AppImage`](https://github.com/jkusa87-art/Schematics-by-Paker/releases/latest/download/Schematics-Linux.AppImage) |
 

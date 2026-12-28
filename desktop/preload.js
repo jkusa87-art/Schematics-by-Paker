@@ -9,6 +9,6 @@ contextBridge.exposeInMainWorld('paker', {
   net: (url) => ipcRenderer.invoke('net', url),
   gdrive: (what, ...a) => ipcRenderer.invoke('gdrive', what, ...a),
   winkey: process.platform === 'win32' ? () => ipcRenderer.invoke('winkey') : null,
-  opened: (list) => ipcRenderer.invoke('opened', Array.from(list, (f) => webUtils.getPathForFile(f))),
+  opened: (list) => ipcRenderer.invoke('opened', Array.from(list, (f) => (webUtils ? webUtils.getPathForFile(f) : f.path))),
 });
 contextBridge.exposeInMainWorld('pakerFolder', (a) => ipcRenderer.invoke('paker-folder', a));

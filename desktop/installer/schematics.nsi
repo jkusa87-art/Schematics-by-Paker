@@ -4,15 +4,20 @@ ManifestDPIAware true
 !define APPNAME "Schematics by Paker"
 !define EXE "Schematics by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.11.1"
+  !define VERSION "0.11.2"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"
 !endif
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerSchematics"
 
+!ifdef LEGACY ; 32 bity, Windows 7 i nowsze
+OutFile "Schematics-Windows7.exe"
+InstallDir "$PROGRAMFILES32\Schematics by Paker"
+!else
 OutFile "Schematics-Setup-${VERSION}.exe"
 InstallDir "$PROGRAMFILES64\Schematics by Paker"
+!endif
 InstallDirRegKey HKLM "${UNINSTKEY}" "InstallLocation"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
@@ -29,6 +34,9 @@ VIAddVersionKey "CompanyName" "PakerSoft"
 !include "x64.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
+!ifdef LEGACY
+  !include "WinVer.nsh"
+!endif
 !include "nsDialogs.nsh"
 !include "skroty.nsh"
 
@@ -45,7 +53,11 @@ VIAddVersionKey "CompanyName" "PakerSoft"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
 
 !define MUI_WELCOMEPAGE_TITLE "$(T_WELCOME)"
-!define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)"
+!ifdef LEGACY
+  !define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)$\r$\n$\r$\n$(T_WIN7)"
+!else
+  !define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)"
+!endif
 
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeAnimShow
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE WelcomeAnimLeave
@@ -127,6 +139,9 @@ FunctionEnd
 !insertmacro MUI_LANGUAGE "Turkish"
 !insertmacro MUI_LANGUAGE "SimpChinese"
 !include "langpage.nsh"
+!ifdef LEGACY
+  !include "win7.nsh"
+!endif
 !insertmacro MUI_RESERVEFILE_LANGDLL
 
 LangString APPTITLE ${LANG_POLISH} "Schematy by Paker"
@@ -268,6 +283,9 @@ Section "Program" SecMain
   ${If} $0 != "Schematics by Paker"
     StrCpy $INSTDIR "$INSTDIR\Schematics by Paker"
   ${EndIf}
+!ifdef LEGACY
+  !insertmacro PakerInnaKopia "${UNINSTKEY}"
+!endif
   SetOutPath "$INSTDIR"
   ; stary interfejs usuwany, by nie zostały nieużywane pliki po aktualizacji
   Delete "$INSTDIR\Uninstall Schematics by Paker.exe"
@@ -337,16 +355,28 @@ FunctionEnd
 
 Function .onInit
   Call LangParse
+!ifdef LEGACY
+  ${IfNot} ${AtLeastWin7}
+    MessageBox MB_ICONSTOP "$(M_WIN7)"
+    Abort
+  ${EndIf}
+  ${If} ${RunningX64} ; ten sam wpis co wydanie 64-bitowe, żeby widział go Menedżer
+    SetRegView 64
+  ${EndIf}
+!else
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "$(M_X64)"
     Abort
   ${EndIf}
   SetRegView 64
+!endif
 FunctionEnd
 
 Function un.onInit
   !insertmacro MUI_UNGETLANGUAGE
-  SetRegView 64
+  ${If} ${RunningX64}
+    SetRegView 64
+  ${EndIf}
 FunctionEnd
 
 Section "Uninstall"

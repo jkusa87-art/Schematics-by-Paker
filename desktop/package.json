@@ -1,6 +1,6 @@
 {
   "name": "schematics-by-paker",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "description": "Schematics by Paker — schematic and board in one window",
   "main": "main.js",
   "author": "jkusa87-art",
@@ -19,7 +19,7 @@
     "appId": "io.github.jkusa87art.schematics",
     "productName": "Schematics by Paker",
     "files": [
-      "main.js",
+      "main.js", "starsze.js",
       "menu-pol.js",
       "paker-folder.js", "preload.js",
       "gdrive.js",

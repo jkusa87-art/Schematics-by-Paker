@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, dialog, session, protocol, net, safeStorage } = require('electron');
+require('./starsze.js'); // Electron 22 w wydaniu dla starszych Windows
 require('./menu-pol.js'); // Wklej pod prawym przyciskiem
 const { execFile } = require('child_process');
 const path = require('path');

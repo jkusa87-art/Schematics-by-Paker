@@ -13,3 +13,4 @@ web/*
 !web/manifest.webmanifest
 __pycache__/
 desktop/google-client.json
+desktop/dist-win7/
