@@ -37,9 +37,11 @@ class MainActivity : Activity() {
     // napisy w języku wybranym w interfejsie (do tego czasu: systemowym)
     private var texts: Context? = null
     private var fileCb: ValueCallback<Array<Uri>>? = null
+    private var shot: Uri? = null
 
     private companion object {
         const val REQ_FILE = 12
+        const val REQ_SHOT = 13
         const val HOST = "appassets.androidplatform.net"
         const val APP_URL = "https://$HOST/assets/index.html"
         const val MAX_BASE64 = 45 * 1024 * 1024
@@ -110,6 +112,7 @@ class MainActivity : Activity() {
             ): Boolean {
                 fileCb?.onReceiveValue(null)
                 fileCb = callback
+                if (params.isCaptureEnabled && takePhoto()) return true
                 return try {
                     startActivityForResult(params.createIntent(), REQ_FILE)
                     true
@@ -137,7 +140,21 @@ class MainActivity : Activity() {
             fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
             fileCb = null
         }
+        if (requestCode == REQ_SHOT) {
+            val u = shot; shot = null
+            fileCb?.onReceiveValue(if (resultCode == RESULT_OK && u != null) arrayOf(u) else null)
+            fileCb = null
+        }
     }
+
+    /** Zdjęcie układu robi systemowy aparat i zapisuje je w pamięci podręcznej programu, więc program nie potrzebuje dostępu do aparatu. */
+    private fun takePhoto(): Boolean = try {
+        val dir = File(cacheDir, "zdjecia"); dir.mkdirs(); dir.listFiles()?.forEach { it.delete() }
+        val u = FileProvider.getUriForFile(this, "$packageName.files", File(dir, "uklad-" + System.currentTimeMillis() + ".jpg"))
+        val i = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, u)
+        i.clipData = ClipData.newRawUri("", u); i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        shot = u; startActivityForResult(i, REQ_SHOT); true
+    } catch (e: Exception) { shot = null; false } // brak aparatu: zostaje wybór pliku
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {

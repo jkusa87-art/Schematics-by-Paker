@@ -69,7 +69,7 @@
       <div class="start" id="start">
         <h2>${T('Otwórz schemat i płytę')}</h2>
         <p>${T('Przeciągnij pliki tutaj albo wybierz je przyciskiem. Schemat i płyta otwarte razem są ze sobą połączone: kliknij element na jednym, a program pokaże go na drugim.')}</p>
-        <div class="row"><button class="btn pri" id="sOpen">${T('Wybierz pliki')}</button><button class="btn" id="sDemo">${T('Zobacz przykład')}</button></div>
+        <div class="row"><button class="btn pri" id="sOpen">${T('Wybierz pliki')}</button><button class="btn" id="sDemo">${T('Zobacz przykład')}</button><button class="btn" id="sChip">${T('Zrób zdjęcie układu')}</button></div>
         <dl><dt>${T('Schematy i datasheety')}</dt><dd>PDF, PNG, JPG, WebP</dd><dt>${T('Płyty (boardview)')}</dt><dd>BRD, BDV, BVR, CAD, ASC, CST, FZ, TVW, XZZ</dd><dt>${T('Archiwa')}</dt><dd>ZIP, RAR, 7z</dd></dl>
         <div id="recent"></div>
       </div>
@@ -785,7 +785,7 @@
   });
   new MutationObserver(() => { brd.redraw(); doc.redraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.pakerPause = () => { const n = $('#iNote'); if (n && n === document.activeElement) n.blur(); };
-  window.pakerBack = () => { if (!$('#help').hidden) { if (!fix.back()) openFix(false); return true; } if (!$('#lib').hidden) { openLib(false); return true; } if ($('#side').classList.contains('open')) { $('#side').classList.remove('open'); return true; } if (sel) { select(null); return true; } return false; };
+  window.pakerBack = () => { if (photo.close()) return true; if (!$('#help').hidden) { if (!fix.back()) openFix(false); return true; } if (!$('#lib').hidden) { openLib(false); return true; } if ($('#side').classList.contains('open')) { $('#side').classList.remove('open'); return true; } if (sel) { select(null); return true; } return false; };
   if (desktop && window.paker.onFiles) window.paker.onFiles((l) => addFiles(l.map((f) => ({ name: f.name, size: f.data.byteLength, bytes: async () => new Uint8Array(f.data) }))));
   /* ====================== naprawa ====================== */
   function names(d) { if (d.nm && d.nmDone === d.done) return d.nm; const m = new Map(); for (const p of d.pages) for (const l of p.lines || []) for (const t of tokens(l)) m.set(t.k, (m.get(t.k) || 0) + 1); d.nm = m; d.nmDone = d.done; return m; }
@@ -794,7 +794,8 @@
     const out = []; for (const r of rs) out.push(...[...all].filter(([k]) => r.test(k) || r.test(leaf(k))).sort((x, y) => y[1] - x[1]).slice(0, Math.max(3, Math.floor(9 / rs.length))).map((x) => x[0])); return [...new Set(out)];
   }
   const copyText = async (s) => { try { if (android) window.PakerAndroid.copyText(s); else await navigator.clipboard.writeText(s); toast(T('Skopiowano')); } catch (e) { /* brak zgody na schowek */ } };
-  const fix = window.PakerHelp({ LANG, T, esc, store, toast, el: $('#help'), copy: copyText, find: findNets, key: () => (brd.doc || doc.doc || {}).name, winkey: desktop && window.paker.winkey, save: saveBytes, close: () => openFix(false), select: (k) => { if (matchMedia('(max-width:760px)').matches) openFix(false); select(k, { from: 'list', as: 'net' }); } });
+  const photo = window.PakerPhoto({ LANG, T, esc, android, openUrl }); $('#sChip').onclick = () => photo.open();
+  const fix = window.PakerHelp({ photo: () => photo.open(), LANG, T, esc, store, toast, el: $('#help'), copy: copyText, find: findNets, key: () => (brd.doc || doc.doc || {}).name, winkey: desktop && window.paker.winkey, save: saveBytes, close: () => openFix(false), select: (k) => { if (matchMedia('(max-width:760px)').matches) openFix(false); select(k, { from: 'list', as: 'net' }); } });
   function openFix(on) { $('#help').hidden = !on; $('#bFix').setAttribute('aria-pressed', on); document.body.classList.toggle('fixing', on); if (on) { openLib(false); fix.render(); } }
   $('#bFix').onclick = () => openFix($('#help').hidden);
   setLayout('doc'); showSearch(false);

@@ -1,5 +1,5 @@
-## Schematics by Paker 0.10.20
+## Schematics by Paker 0.11.0
 
-Gdy pojawi się nowa wersja, program zapyta: „Aktualizuj” albo „Pomiń”. Pominięta wersja już nie wraca, a o następnej program zapyta znowu.
+Nowość: rozpoznawanie układu ze zdjęcia. Przycisk „Zrób zdjęcie układu” jest na ekranie startowym i w Naprawie, w zakładce Układ. Zaznacz napis, a program odczyta go na Twoim urządzeniu i pokaże pasujące układy z oceną pewności, producentem, obudową, nóżką 1 i notą katalogową. Odczytany napis zawsze możesz poprawić. Parametry pokazujemy tylko wtedy, gdy potwierdza je producent.
 
-When a new version is out, the program asks: “Update” or “Skip”. A skipped version does not come back, and the program asks again about the next one.
+New: identify a chip from a photo. The “Photograph a chip” button is on the start screen and in Repair, on the Chip tab. Frame the marking and the app reads it on your device, then lists matching chips with a certainty rating, manufacturer, package, pin 1 and datasheet. You can always correct the text. Parameters are shown only when the manufacturer confirms them.

@@ -94,3 +94,10 @@ libarchive.js zawiera / includes:
 
 Katalog otwartych schematów (shared/catalog.json) zawiera tylko odnośniki do repozytoriów autorów:
 Framework (CC BY 4.0), Olimex (CC BY-SA 3.0, Apache-2.0), Glasgow (0BSD).
+
+Tesseract.js i tesseract.js-core (odczyt napisu ze zdjęcia, shared/tess/) – Apache License 2.0 – Copyright (c) Jerome Wu, Guillermo Webster, Kevin Kwok i inni
+   https://github.com/naptha/tesseract.js
+
+Tesseract OCR, dane językowe tessdata_fast (eng) – Apache License 2.0
+   https://github.com/tesseract-ocr/tessdata_fast
+   (pełna licencja Apache 2.0: shared/pdfjs/LICENSE)
