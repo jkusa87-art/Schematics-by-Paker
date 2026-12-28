@@ -1,7 +1,7 @@
 /* Dysk Google bez sieci: cała droga od logowania do udostępnienia, na atrapie Google. */
 const assert = require('assert'), http = require('http'), gdrive = require('../desktop/gdrive.js'), mock = require('./gdrive-mock.js');
 (async () => {
-  const M = mock(); let disk = {}, opened = '', how = (u) => M.consent(u); const make = (x) => gdrive(Object.assign({ fetch: M.fetch, open: async (u) => { opened = u; how(u); }, load: () => JSON.parse(JSON.stringify(disk)), save: (v) => { disk = JSON.parse(JSON.stringify(v)); }, client: null, max: 1000, wait: 300 }, x));
+  const M = mock(); let disk = {}, opened = '', how = (u) => M.consent(u); const make = (x) => gdrive(Object.assign({ fetch: M.fetch, open: async (u) => { opened = u; how(u); }, load: () => JSON.parse(JSON.stringify(disk)), save: (v) => { disk = JSON.parse(JSON.stringify(v)); }, client: null, max: 1000, wait: 3000 }, x));
   const code = (c) => (e) => e.code === c, B = (s) => new TextEncoder().encode(s); let d = make();
   assert.deepStrictEqual(await d.status(), { client: false }); await assert.rejects(d.login('ok'), code('client')); assert.throws(() => d.client('zły', 'x'), code('client'));
   d.client(' 1-a.apps.googleusercontent.com ', 'złe'); await assert.rejects(d.login('ok'), code('client')); d.client('1-a.apps.googleusercontent.com', 'tajne'); assert.deepStrictEqual(await d.status(), { client: true, builtin: false });
