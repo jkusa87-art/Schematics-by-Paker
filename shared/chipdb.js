@@ -50,6 +50,8 @@
   const clean = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9#+./\n -]/g, ''), key = (t) => t.replace(/[^A-Z0-9]/g, '');
   /* znaki, które odczyt ze zdjęcia najczęściej myli */
   const SAME = { O: '0', Q: '0', D: '0', I: '1', L: '1', Z: '2', S: '5', B: '8', G: '6' }, blur = (t) => [...t].map((c) => SAME[c] || c).join('');
+  /* najwyżej jeden znak inny, dodany albo zgubiony; tylko dla długich numerów, bo krótkie kody za bardzo się od siebie nie różnią */
+  const slip = (a, b) => { if (a.length < 6 || Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; const x = a.slice(i), y = b.slice(i); return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1); };
   const marks = (e) => (e.mk ? [e.p, ...e.mk] : [e.p, e.p.replace(/^[A-Z]+/, '')]), pinsOf = (e) => e.n || (!e.c ? 0 : /^SOT-23$/.test(e.c) ? 3 : /^(SO-8|DFN|SON)/.test(e.c) ? 8 : 0);
   /* drugi wiersz AOS: F – fabryka, A – montaż, Y – rok, W – tydzień, L&T – partia (opis oznaczeń AOS) */
   const lot = (t) => { const m = /^([A-Z0-9])([A-Z0-9])(\d)([A-Z0-9])([A-Z0-9]{2})$/.exec(t.length === 6 ? t.slice(0, 2) + (SAME[t[2]] || t[2]) + t.slice(3) : t); return m && /[A-Z]/.test(t) ? { t, year: m[3], week: m[4], lot: m[5] } : null; };
@@ -59,7 +61,7 @@
     for (const t of tok) {
       let found = false;
       for (const e of DB) {
-        if (logo && logo !== e.m) continue; const l = marks(e), full = t.startsWith(key(e.p)) && t.length <= e.p.length + 5, near = !full && l.some((x) => x.length > 3 && blur(x) === blur(t) && x !== t), code = !full && l.includes(t); if (!full && !code && !near) continue;
+        if (logo && logo !== e.m) continue; const l = marks(e), full = t.startsWith(key(e.p)) && t.length <= e.p.length + 5, near = !full && l.some((x) => x !== t && x.length > 3 && (blur(x) === blur(t) || (/^[A-Z]/.test(x) && slip(blur(x), blur(t))))), code = !full && l.includes(t); if (!full && !code && !near) continue;
         const own = /^[A-Z]/.test(t) || logo; let s = full ? 0.95 : code ? (logo ? 0.85 : /^\d+$/.test(t) ? 0.45 : 0.6) : own ? 0.55 : 0.3; put({ p: e.p, m: e.m, k: e.k, e, s, n: pinsOf(e), why: [full ? 'full' : near ? 'near' : logo ? 'logo' : 'code'], t }); found = true;
       }
       if (!found) { const f = FAM.find(([r, m]) => r.test(t) && (!logo || logo === m)); if (f && !DB.some((e) => t.startsWith(key(e.p)))) { put({ p: t, m: f[1], k: f[2], s: 0.6, n: 0, why: ['family'], t }); found = true; } }

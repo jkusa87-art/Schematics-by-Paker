@@ -30,10 +30,12 @@ window.PakerPhoto = function (A) {
   const tidy = (t) => String(t || '').toUpperCase().split('\n').map((l) => l.replace(/[^A-Z0-9 -]/g, '').replace(/\s+/g, ' ').trim()).filter((l) => l.replace(/[^A-Z0-9]/g, '').length >= 3).slice(0, 6).join('\n');
   async function read(c) {
     const w = await engine(); let best = { s: -1, text: '', deg: 0 };
+    const one = async (deg, hard, lean = 0) => { const { data } = await w.recognize(clear(rotated(c, deg + lean), hard)), text = tidy(data.text), g = text ? C.guess(text, opt()).list[0] : null, s = text ? (data.confidence || 0) / 100 + (g ? g.s : 0) - (deg ? 0.15 : 0) : 0; if (s > best.s) best = { s, text, deg, conf: data.confidence, g: g ? g.s : 0 }; };
     for (const deg of [0, 180, 90, 270]) {
-      for (const hard of [false, true]) { const { data } = await w.recognize(clear(rotated(c, deg), hard)), text = tidy(data.text), g = text ? C.guess(text, opt()).list[0] : null, s = text ? (data.confidence || 0) / 100 + (g ? g.s : 0) - (deg ? 0.15 : 0) : 0; if (s > best.s) best = { s, text, deg, conf: data.confidence }; }
+      for (const hard of [false, true]) await one(deg, hard);
       if (best.s > 1.15 || (deg === 0 && best.conf > 80 && best.text)) break;
     }
+    if (best.text && best.g < 0.8) for (const lean of [-4, 4]) await one(best.deg, false, lean); // lekko przekrzywione zdjęcie
     return best;
   }
   /* ---------- okno ---------- */
