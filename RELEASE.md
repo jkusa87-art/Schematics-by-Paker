@@ -1,5 +1,5 @@
-## Schematics by Paker 0.11.2
+## Schematics by Paker 0.11.3
 
-Nowość: osobny plik `Schematics-Windows7.exe` dla starszych komputerów – 32-bitowy, dla Windows 7, 8.1, 10 i 11 (wersja testowa). Nie był sprawdzony na prawdziwym Windows 7, tylko na nowszym Windows. Korzysta ze starszego silnika bez nowych poprawek bezpieczeństwa, więc na Windows 10 i 11 (64 bity) wybierz zwykły `Schematics-Windows.exe`.
+Program ma teraz te same kolory co strona PakerSoft.com, Menedżer Paker i Launcher: wspólne tło, karty i pomarańczowe wyróżnienie, w jasnym i ciemnym wyglądzie. Napisy są czytelniejsze.
 
-New: a separate `Schematics-Windows7.exe` for older computers – 32-bit, for Windows 7, 8.1, 10 and 11 (test version). It has not been checked on a real Windows 7, only on a newer Windows. It uses an older engine without new security fixes, so on 64-bit Windows 10 and 11 choose the regular `Schematics-Windows.exe`.
+The program now uses the same colours as PakerSoft.com, Paker Manager and the Launcher: a shared background, cards and orange accent, in both the light and dark look. Text is easier to read.

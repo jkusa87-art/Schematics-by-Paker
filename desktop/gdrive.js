@@ -77,7 +77,7 @@ module.exports = function drive(o) {
         const u = new URL(req.url, 'http://127.0.0.1'), p = u.searchParams;
         if (req.method !== 'GET' || u.pathname !== '/' || p.get('state') !== state || !(p.get('code') || p.get('error'))) { res.writeHead(404, { Connection: 'close' }); res.end(); return; }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'", Connection: 'close' });
-        res.end(`<!doctype html><meta charset="utf-8"><title>Paker</title><body style="font:18px system-ui;background:#0f1420;color:#e8ecf4;display:grid;place-items:center;height:90vh"><p>${html(done)}</p>`);
+        res.end(`<!doctype html><meta charset="utf-8"><title>Paker</title><body style="font:18px system-ui;background:#0b101b;color:#e8ecf4;display:grid;place-items:center;height:90vh"><p>${html(done)}</p>`);
         if (p.get('error')) end(fail('cancel')); else end(null, { code: p.get('code'), verifier, back });
       });
       busy = end; srv.on('error', () => end(fail('login')));
