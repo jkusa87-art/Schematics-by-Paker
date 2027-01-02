@@ -228,6 +228,11 @@ jobs:
             [[ "$old_code" =~ ^[0-9]+$ && "$code" -gt "$old_code" ]]
             echo 'Android signing certificate and increasing versionCode match.'
           fi
+      - name: Brak pamięci w telefonie (emulator)
+        timeout-minutes: 20
+        run: |
+          rm -f "$RUNNER_TEMP/paker.keystore"
+          bash tests/silnik-emulator.sh Schematics-Android.apk io.github.jkusa87art.schematics io.github.jkusa87art.schematics.MainActivity
       - if: env.UNSIGNED_APK != 'true'
         uses: actions/upload-artifact@v4
         with: { name: android, path: Schematics-Android.apk, if-no-files-found: error }
